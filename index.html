@@ -1,0 +1,3859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Walton Hi-Tech Industries PLC. — Full 3D HQ Map &amp; Interior Machinery Twin</title>
+<meta name="description" content="Interactive 3D Headquarters Digital Twin of Walton Hi-Tech Industries PLC. (Chandra, Kaliakoir, Gazipur) with 69 real mapped buildings, 12 flagship plants, and floor-by-floor 3D machinery cutaway visualization. Engineered by Md. Mahfujul Karim Sheikh (ID: 70351)." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Walton Hi-Tech Industries PLC. — 3D HQ Digital Twin" />
+<meta property="og:description" content="Explore 69 real 3D mapped buildings, 12 flagship manufacturing plants, and animated floor-by-floor machinery cutaways of Walton HQ, Chandra, Gazipur." />
+<meta property="og:image" content="https://mahfuj735.github.io/walton-hq-3d-digital-twin/assets/walton_hq_3d_github_banner.jpg" />
+<meta name="twitter:card" content="summary_large_image" />
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #050A16;
+    font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+    color: #F8FAFC;
+  }
+  #map {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at center, transparent 62%, rgba(3, 8, 18, 0.48) 100%);
+    z-index: 2;
+  }
+
+  /* Hover Tooltip on 3D Map */
+  .map-tooltip {
+    position: fixed;
+    z-index: 30;
+    pointer-events: none;
+    display: none;
+    background: rgba(8, 14, 28, 0.94);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(96, 165, 250, 0.55);
+    border-radius: 10px;
+    padding: 9px 12px;
+    max-width: 280px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  }
+  .mt-title { font-size: 12px; font-weight: 800; color: #FFFFFF; }
+  .mt-meta { font-size: 10.5px; color: #93C5FD; margin-top: 2px; font-weight: 600; }
+  .mt-desc { font-size: 10.5px; color: #CBD5E1; margin-top: 4px; line-height: 1.4; }
+  .mt-hint { font-size: 10px; color: #FACC15; margin-top: 5px; font-weight: 700; }
+
+  /* Left Campus Explorer Sidebar */
+  .sidebar {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    bottom: 72px;
+    width: 326px;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    background: rgba(8, 14, 28, 0.89);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .brand-bar { display: flex; height: 3px; flex-shrink: 0; }
+  .brand-bar .b { width: 70%; background: #3B5BFF; }
+  .brand-bar .r { width: 30%; background: #E01A27; }
+
+  .sb-header {
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    flex-shrink: 0;
+  }
+  .brand-row { display: flex; align-items: center; gap: 10px; }
+  .logo-pill { background: #FFFFFF; border-radius: 8px; padding: 5px 8px; flex-shrink: 0; }
+  .logo-pill img { display: block; width: 62px; height: auto; }
+  .brand-row h1 { font-size: 13px; font-weight: 800; color: #FFFFFF; line-height: 1.2; }
+  .brand-row .sub { font-size: 10.5px; color: #93C5FD; margin-top: 2px; font-weight: 600; }
+
+  .stats-mini {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 9px;
+  }
+  .stat-box {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 7px;
+    padding: 5px 6px;
+    text-align: center;
+  }
+  .stat-num { font-size: 12px; font-weight: 800; color: #FFFFFF; font-variant-numeric: tabular-nums; }
+  .stat-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.4px; color: #94A3B8; margin-top: 1px; }
+
+  .search-wrap {
+    padding: 9px 14px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    flex-shrink: 0;
+  }
+  .search-input {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
+    padding: 7.5px 11px;
+    color: #FFFFFF;
+    font-size: 11.5px;
+    font-family: inherit;
+    outline: none;
+  }
+  .search-input::placeholder { color: #94A3B8; }
+  .search-input:focus { border-color: #60A5FA; background: rgba(255, 255, 255, 0.12); }
+
+  .filter-pills { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+  .fpill {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #CBD5E1;
+    border-radius: 99px;
+    padding: 3px 8.5px;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .fpill:hover { border-color: #60A5FA; color: #FFFFFF; }
+  .fpill.active { background: #253289; border-color: #60A5FA; color: #FFFFFF; }
+
+  .bldg-list { flex: 1; overflow-y: auto; padding: 8px 10px 12px; }
+  .bldg-list::-webkit-scrollbar,
+  .inspector-body::-webkit-scrollbar,
+  .int-sidebar-body::-webkit-scrollbar { width: 5px; }
+  .bldg-list::-webkit-scrollbar-thumb,
+  .inspector-body::-webkit-scrollbar-thumb,
+  .int-sidebar-body::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.35);
+    border-radius: 99px;
+  }
+
+  .bldg-item {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    padding: 8px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    margin-bottom: 5px;
+    transition: all 0.15s ease;
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .bldg-item:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(147, 197, 253, 0.35); }
+  .bldg-item.selected { background: rgba(37, 50, 137, 0.45); border-color: #60A5FA; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; margin-top: 4px; flex-shrink: 0; }
+  .bldg-item-info { flex: 1; min-width: 0; }
+  .bldg-item-title { font-size: 12px; font-weight: 700; color: #F8FAFC; line-height: 1.3; }
+  .bldg-item-meta { font-size: 10px; color: #94A3B8; margin-top: 2px; }
+  .match-tag {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(224, 26, 39, 0.24);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: #FECACA;
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+
+  /* Right Building Inspector Drawer */
+  .inspector {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    bottom: 72px;
+    width: 396px;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    background: rgba(8, 14, 28, 0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+    transition: transform 0.28s ease, opacity 0.28s ease;
+  }
+  .inspector.closed { transform: translateX(430px); opacity: 0; pointer-events: none; }
+  .insp-head {
+    padding: 13px 15px 11px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+    position: relative;
+    flex-shrink: 0;
+  }
+  .insp-close {
+    position: absolute;
+    top: 11px;
+    right: 11px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #E2E8F0;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  .insp-close:hover { background: rgba(224, 26, 39, 0.75); }
+  .insp-zone-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 5px; padding-right: 32px; }
+  .pill-tag {
+    font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+    background: rgba(59, 130, 246, 0.22); border: 1px solid rgba(96, 165, 250, 0.45); color: #BFDBFE;
+  }
+  .pill-tag.verified { background: rgba(16, 185, 129, 0.2); border-color: rgba(52, 211, 153, 0.45); color: #A7F3D0; }
+  .pill-tag.ref { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.4); color: #FDE68A; }
+  .insp-title { font-size: 15px; font-weight: 800; color: #FFFFFF; line-height: 1.28; padding-right: 26px; }
+  .insp-sub { font-size: 11px; color: #CBD5E1; margin-top: 4px; line-height: 1.4; }
+
+  .enter-3d-btn {
+    margin-top: 10px;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 9px;
+    border: 1px solid rgba(96, 165, 250, 0.7);
+    background: linear-gradient(135deg, #253289 0%, #1D4ED8 55%, #E01A27 100%);
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 6px 20px rgba(37, 50, 137, 0.55);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .enter-3d-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+
+  .insp-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 9px; }
+  .im-box { background: rgba(255, 255, 255, 0.05); border-radius: 7px; padding: 5px 7px; }
+  .im-l { font-size: 8.5px; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.4px; }
+  .im-v { font-size: 11px; font-weight: 700; color: #FFFFFF; margin-top: 2px; }
+
+  .inspector-body { flex: 1; overflow-y: auto; padding: 12px 15px 15px; }
+  .sec-heading {
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px;
+    color: #93C5FD; margin: 0 0 7px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .floor-stack { display: flex; flex-direction: column; gap: 5px; margin-bottom: 13px; }
+  .floor-btn {
+    display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px; padding: 7px 9px; cursor: pointer; color: #E2E8F0; font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .floor-btn:hover { background: rgba(59, 130, 246, 0.16); border-color: rgba(96, 165, 250, 0.5); }
+  .floor-btn.active {
+    background: linear-gradient(90deg, rgba(37, 50, 137, 0.78), rgba(37, 50, 137, 0.3));
+    border-color: #60A5FA;
+  }
+  .floor-badge {
+    min-width: 32px; height: 24px; border-radius: 6px; background: rgba(255, 255, 255, 0.1);
+    color: #FFFFFF; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .floor-btn.active .floor-badge { background: #E01A27; }
+  .floor-summary { flex: 1; min-width: 0; }
+  .floor-name { font-size: 11.5px; font-weight: 700; color: #FFFFFF; }
+  .floor-dept { font-size: 10px; color: #CBD5E1; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .floor-detail-card {
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 10px; padding: 11px 12px; margin-bottom: 10px;
+  }
+  .fd-title { font-size: 12.5px; font-weight: 800; color: #FFFFFF; margin-bottom: 4px; }
+  .fd-desc { font-size: 11px; color: #CBD5E1; line-height: 1.48; margin-bottom: 9px; }
+  .mach-list { display: flex; flex-direction: column; gap: 6px; }
+  .mach-card {
+    background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 3px solid #E01A27; border-radius: 8px; padding: 7.5px 9px; cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .mach-card:hover { background: rgba(30, 41, 59, 0.95); border-color: #60A5FA; }
+  .mach-card.active-mach { border-color: #FACC15; border-left-color: #FACC15; background: rgba(250, 204, 21, 0.12); }
+  .mach-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mach-name { font-size: 11.5px; font-weight: 700; color: #FFFFFF; }
+  .mach-zone {
+    font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+    background: rgba(59, 130, 246, 0.22); color: #BFDBFE; white-space: nowrap;
+  }
+  .mach-spec { font-size: 10.5px; color: #94A3B8; margin-top: 3px; line-height: 1.38; }
+
+  .edit-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+  .edit-area {
+    width: 100%; min-height: 140px; background: #020617; border: 1px solid #334155;
+    border-radius: 8px; color: #E2E8F0; font-family: Consolas, monospace; font-size: 11px; padding: 8px; margin-top: 8px;
+  }
+  .honest-note {
+    font-size: 10px; line-height: 1.45; color: #94A3B8;
+    background: rgba(255, 255, 255, 0.04); border-radius: 8px; padding: 7px 9px; margin-top: 8px;
+  }
+
+  /* Top Status Pill */
+  .stage-pill {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(8, 14, 28, 0.86);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #F1F5F9;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+  }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #E01A27;
+    box-shadow: 0 0 10px #E01A27; animation: blink 1.4s infinite;
+  }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* Bottom Single-Row Control Dock */
+  .dock {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    background: rgba(8, 14, 28, 0.90);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 13px;
+    padding: 7px 10px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+  }
+  .dock-sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.16); margin: 0 2px; flex-shrink: 0; }
+  .btn {
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.07);
+    color: #F8FAFC;
+    border-radius: 8px;
+    padding: 6.5px 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.34); }
+  .btn.active { background: #253289; border-color: #60A5FA; color: #FFFFFF; }
+  .btn.accent { background: #E01A27; border-color: #F87171; color: #FFFFFF; }
+  .btn.accent:hover { background: #C81521; }
+  .btn.sm { padding: 5px 9px; font-size: 10.5px; }
+  .btn.recording { background: #DC2626; border-color: #FCA5A5; animation: recPulse 1s infinite; }
+  @keyframes recPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.7); } 50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); } }
+
+  /* Map Building Badges */
+  .bldg-pin { display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: transform 0.15s ease; }
+  .bldg-pin:hover { transform: scale(1.08); z-index: 50; }
+  .bldg-pin-chip {
+    background: rgba(8, 14, 28, 0.90); border: 1.5px solid rgba(255, 255, 255, 0.25);
+    border-radius: 8px; padding: 3.5px 8.5px; font-size: 10px; font-weight: 700; color: #FFFFFF;
+    white-space: nowrap; box-shadow: 0 5px 16px rgba(0, 0, 0, 0.5); display: flex; align-items: center; gap: 5px;
+  }
+  .bldg-pin-dot { width: 7.5px; height: 7.5px; border-radius: 50%; flex-shrink: 0; }
+  .bldg-pin-stem { width: 1.5px; height: 10px; background: rgba(255, 255, 255, 0.65); }
+  body.hide-labels .bldg-pin { display: none; }
+
+  /* =====================================================================
+     LEVEL 2: FULL 3D BUILDING INTERIOR X-RAY & ANIMATED MACHINERY MODAL
+     ===================================================================== */
+  .interior-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    background: radial-gradient(circle at 42% 45%, #0F1D3A 0%, #050A16 100%);
+  }
+  .interior-modal.open { display: flex; }
+
+  .int-viewport {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    overflow: hidden;
+  }
+  #interior-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  #interior-canvas:active { cursor: grabbing; }
+
+  /* 3D Projected Machine Labels inside Three.js Viewport */
+  #int-labels-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .m3d-label {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    pointer-events: auto;
+    cursor: pointer;
+    background: rgba(8, 14, 28, 0.88);
+    border: 1px solid rgba(96, 165, 250, 0.65);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #F8FAFC;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+  }
+  .m3d-label:hover, .m3d-label.selected {
+    background: rgba(37, 50, 137, 0.95);
+    border-color: #FACC15;
+    color: #FFFFFF;
+    z-index: 30;
+    transform: translate(-50%, -108%) scale(1.06);
+  }
+  .m3d-label .fl-tag {
+    display: inline-block;
+    background: #E01A27;
+    color: #FFFFFF;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 3px;
+    margin-right: 5px;
+  }
+
+  /* Interior Top HUD Bar */
+  .int-top-bar {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .int-title-box {
+    pointer-events: auto;
+    background: rgba(8, 14, 28, 0.86);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+  .int-title-box h2 { font-size: 14.5px; font-weight: 800; color: #FFFFFF; }
+  .int-title-box p { font-size: 11px; color: #93C5FD; margin-top: 2px; font-weight: 600; }
+
+  .int-back-btn {
+    pointer-events: auto;
+    background: rgba(224, 26, 39, 0.92);
+    border: 1px solid #FCA5A5;
+    color: #FFFFFF;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 8px 20px rgba(224, 26, 39, 0.35);
+  }
+  .int-back-btn:hover { background: #B91C1C; }
+
+  /* Interior Bottom Controls */
+  .int-dock {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(8, 14, 28, 0.90);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    padding: 7px 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Interior Right Control Panel */
+  .int-sidebar {
+    width: 390px;
+    height: 100%;
+    background: rgba(7, 12, 24, 0.96);
+    border-left: 1px solid rgba(255, 255, 255, 0.13);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    z-index: 25;
+  }
+  .int-sb-head {
+    padding: 15px 16px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .int-sb-head h3 { font-size: 14px; font-weight: 800; color: #FFFFFF; }
+  .int-sb-head p { font-size: 11px; color: #94A3B8; margin-top: 3px; }
+  .int-sidebar-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 18px;
+  }
+
+  .int-legend {
+    position: absolute;
+    bottom: 72px;
+    left: 16px;
+    z-index: 20;
+    background: rgba(8, 14, 28, 0.80);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 10.5px;
+    color: #CBD5E1;
+    line-height: 1.55;
+  }
+  .int-legend strong { color: #FFFFFF; }
+
+  .show-ui-btn {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 25;
+    display: none;
+    background: rgba(8, 14, 28, 0.88);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  /* Compact Right-Side Google Maps Quick Link */
+  .gmaps-float-btn {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 11;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(8, 14, 28, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(96, 165, 250, 0.36);
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #F8FAFC;
+    text-decoration: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+    white-space: nowrap;
+    transition: all 0.16s ease;
+  }
+  .gmaps-float-btn:hover {
+    background: rgba(37, 50, 137, 0.94);
+    border-color: #93C5FD;
+    color: #FFFFFF;
+    transform: translateY(-1px);
+  }
+  .gmaps-float-btn svg,
+  .insp-gmaps-link svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+  }
+  .insp-gmaps-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 7.5px;
+    border-radius: 99px;
+    background: rgba(224, 26, 39, 0.18);
+    border: 1px solid rgba(248, 113, 113, 0.48);
+    color: #FECACA;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  .insp-gmaps-link:hover {
+    background: rgba(224, 26, 39, 0.88);
+    border-color: #FCA5A5;
+    color: #FFFFFF;
+  }
+
+  body.cinema-mode .sidebar,
+  body.cinema-mode .inspector,
+  body.cinema-mode .stage-pill,
+  body.cinema-mode .gmaps-float-btn,
+  body.cinema-mode .dock { opacity: 0; pointer-events: none; }
+  body.cinema-mode .show-ui-btn { display: inline-flex; }
+
+  /* =====================================================================
+     CINEMATIC 6.5s WALTON KEYNOTE MOTION-GRAPHICS INTRO
+     ===================================================================== */
+  .brand-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #030712;
+    overflow: hidden;
+    transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1), transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .brand-intro.fade-out {
+    opacity: 0;
+    transform: scale(1.10);
+    pointer-events: none;
+  }
+  .brand-intro.hidden {
+    display: none;
+  }
+  #intro-fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+  .intro-center {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 0 24px;
+    max-width: 780px;
+    perspective: 1000px;
+  }
+  .intro-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(37, 50, 137, 0.32);
+    border: 1px solid rgba(96, 165, 250, 0.38);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.6px;
+    text-transform: uppercase;
+    color: #BFDBFE;
+    margin-bottom: 20px;
+    opacity: 0;
+    transform: translateY(14px);
+    animation: introUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.45s;
+  }
+  .intro-eyebrow .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #E01A27;
+    box-shadow: 0 0 10px #E01A27;
+  }
+  .intro-logo-stage {
+    position: relative;
+    background: rgba(255, 255, 255, 0.99);
+    border-radius: 24px;
+    padding: 24px 44px;
+    box-shadow:
+      0 26px 70px rgba(0, 0, 0, 0.65),
+      0 0 0 1.5px rgba(255, 255, 255, 0.55),
+      0 0 65px rgba(59, 91, 255, 0.48),
+      0 0 110px rgba(224, 26, 39, 0.22);
+    overflow: hidden;
+    opacity: 0;
+    transform: rotateX(26deg) scale(0.72) translateY(22px);
+    animation: logoMaterialize 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.95s, logoFloat 3.6s ease-in-out infinite 2.1s;
+  }
+  .intro-logo-stage::after {
+    content: '';
+    position: absolute;
+    top: -45%;
+    left: -80%;
+    width: 52%;
+    height: 190%;
+    background: linear-gradient(105deg, transparent 18%, rgba(255, 255, 255, 0.92) 50%, transparent 82%);
+    transform: skewX(-22deg);
+    animation: logoSheenDouble 4.8s ease-in-out forwards 1.65s;
+  }
+  .intro-logo-stage img {
+    display: block;
+    width: 204px;
+    height: auto;
+  }
+  @keyframes logoMaterialize {
+    0% { opacity: 0; transform: rotateX(26deg) scale(0.72) translateY(22px); }
+    60% { opacity: 1; transform: rotateX(-3deg) scale(1.03) translateY(-2px); }
+    100% { opacity: 1; transform: rotateX(0deg) scale(1) translateY(0); }
+  }
+  @keyframes logoFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+  }
+  @keyframes logoSheenDouble {
+    0% { left: -80%; }
+    24% { left: 145%; }
+    52% { left: 145%; }
+    52.1% { left: -80%; }
+    78% { left: 145%; }
+    100% { left: 145%; }
+  }
+  .intro-title {
+    margin-top: 24px;
+    font-size: 28px;
+    font-weight: 800;
+    color: #FFFFFF;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    text-shadow: 0 4px 24px rgba(59, 91, 255, 0.45);
+    opacity: 0;
+    transform: translateY(16px);
+    animation: titleTighten 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards 1.45s;
+  }
+  @keyframes titleTighten {
+    0% { opacity: 0; letter-spacing: 7px; transform: translateY(16px); }
+    100% { opacity: 1; letter-spacing: 2.3px; transform: translateY(0); }
+  }
+  .intro-accent-line {
+    display: flex;
+    width: 300px;
+    height: 4px;
+    border-radius: 99px;
+    overflow: hidden;
+    margin: 14px 0 14px;
+    box-shadow: 0 0 18px rgba(59, 91, 255, 0.55);
+    transform: scaleX(0);
+    animation: barExpand 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards 1.85s;
+  }
+  .intro-accent-line .ab { width: 70%; background: linear-gradient(90deg, #253289, #60A5FA); }
+  .intro-accent-line .ar { width: 30%; background: linear-gradient(90deg, #E01A27, #FB7185); }
+  @keyframes barExpand { to { transform: scaleX(1); } }
+
+  .intro-tagline {
+    font-size: 14px;
+    font-weight: 700;
+    color: #F1F5F9;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    min-height: 22px;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: introUp 0.7s ease forwards 2.05s;
+    transition: opacity 0.3s ease;
+  }
+  .intro-loc {
+    margin-top: 6px;
+    font-size: 12.5px;
+    color: #93C5FD;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: introUp 0.7s ease forwards 2.25s;
+  }
+  @keyframes introUp { to { opacity: 1; transform: translateY(0); } }
+
+  /* Animated Executive KPI Showcase Strip */
+  .intro-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(128px, 1fr));
+    gap: 12px;
+    margin-top: 22px;
+    opacity: 0;
+    transform: translateY(14px);
+    animation: introUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards 2.45s;
+  }
+  .intro-kpi {
+    background: rgba(10, 19, 42, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(147, 197, 253, 0.24);
+    border-radius: 12px;
+    padding: 10px 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .intro-kpi-num {
+    font-size: 20px;
+    font-weight: 800;
+    color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.4px;
+  }
+  .intro-kpi-num span { color: #F87171; }
+  .intro-kpi-lbl {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: #93C5FD;
+    margin-top: 3px;
+  }
+
+  .intro-progress-wrap {
+    margin-top: 22px;
+    width: 360px;
+    max-width: 86vw;
+    opacity: 0;
+    animation: introUp 0.55s ease forwards 2.55s;
+  }
+  .intro-progress-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+  .intro-progress-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #253289 0%, #38BDF8 55%, #E01A27 100%);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+    animation: introLoad 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards 2.5s;
+  }
+  @keyframes introLoad { to { width: 100%; } }
+  .intro-progress-meta {
+    margin-top: 8px;
+    font-size: 10.5px;
+    letter-spacing: 0.6px;
+    color: #94A3B8;
+    display: flex;
+    justify-content: space-between;
+  }
+  .intro-skip {
+    position: fixed;
+    bottom: 24px;
+    right: 26px;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #E2E8F0;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    backdrop-filter: blur(8px);
+    transition: all 0.15s ease;
+  }
+  .intro-skip:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+  }
+
+  .intro-credit {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: rgba(8, 14, 28, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(147, 197, 253, 0.24);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+    font-size: 11px;
+    color: #CBD5E1;
+    letter-spacing: 0.25px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    animation: introCreditIn 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards 2.65s;
+  }
+  .intro-credit strong { color: #FFFFFF; font-weight: 700; }
+  .intro-credit .ic-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #FACC15;
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
+    flex-shrink: 0;
+  }
+  @keyframes introCreditIn {
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+
+  /* Left Sidebar Pinned Developer Attribution Footer */
+  .dev-footer {
+    flex-shrink: 0;
+    padding: 9px 12px 10px;
+    border-top: 1px solid rgba(147, 197, 253, 0.18);
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.86) 0%, rgba(7, 12, 26, 0.98) 100%);
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+  }
+  .dev-footer:hover {
+    background: linear-gradient(180deg, rgba(30, 44, 96, 0.72) 0%, rgba(12, 20, 42, 0.98) 100%);
+    border-top-color: rgba(96, 165, 250, 0.48);
+  }
+  .df-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .df-lbl {
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #94A3B8;
+  }
+  .df-id {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(59, 130, 246, 0.2);
+    border: 1px solid rgba(96, 165, 250, 0.4);
+    color: #BFDBFE;
+    letter-spacing: 0.3px;
+  }
+  .df-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .df-info { min-width: 0; }
+  .df-name {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #FFFFFF;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .df-role {
+    font-size: 9.5px;
+    color: #93C5FD;
+    font-weight: 600;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .df-cta {
+    flex-shrink: 0;
+    background: rgba(37, 50, 137, 0.8);
+    border: 1px solid rgba(96, 165, 250, 0.55);
+    color: #FFFFFF;
+    border-radius: 7px;
+    padding: 5px 8.5px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+  .dev-footer:hover .df-cta {
+    background: #3B5BFF;
+    border-color: #93C5FD;
+    transform: translateY(-1px);
+  }
+
+  /* SWQA 3F Golden Developer Highlight Badge (Outdoor Inspector & 3D Interior) */
+  .floor-star {
+    display: inline-block;
+    color: #FACC15;
+    font-size: 10.5px;
+    margin-left: 4px;
+    text-shadow: 0 0 8px rgba(250, 204, 21, 0.65);
+  }
+  .swqa-dev-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7.5px 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.14) 0%, rgba(37, 50, 137, 0.32) 100%);
+    border: 1px solid rgba(250, 204, 21, 0.48);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  }
+  .swqa-dev-badge:hover {
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.22) 0%, rgba(37, 50, 137, 0.48) 100%);
+    border-color: #FDE047;
+    transform: translateY(-1px);
+  }
+  .sdb-star {
+    color: #FACC15;
+    font-size: 13px;
+    flex-shrink: 0;
+    text-shadow: 0 0 10px rgba(250, 204, 21, 0.7);
+  }
+  .sdb-text {
+    flex: 1;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #FEF3C7;
+    line-height: 1.35;
+  }
+  .sdb-link {
+    flex-shrink: 0;
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #FDE047;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    border-radius: 5px;
+    padding: 2.5px 6px;
+    white-space: nowrap;
+  }
+
+  /* Glassmorphic Developer Profile Modal */
+  .dev-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(2, 6, 18, 0.74);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .dev-modal-backdrop.open { display: flex; }
+  .dev-modal-card {
+    position: relative;
+    width: 100%;
+    max-width: 472px;
+    background: rgba(8, 14, 28, 0.97);
+    border: 1px solid rgba(96, 165, 250, 0.38);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow:
+      0 28px 72px rgba(0, 0, 0, 0.78),
+      0 0 55px rgba(37, 50, 137, 0.36);
+    animation: devModalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes devModalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .dev-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #E2E8F0;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+  }
+  .dev-modal-close:hover { background: rgba(224, 26, 39, 0.85); color: #FFFFFF; }
+  .dev-modal-body { padding: 20px 22px 20px; }
+  .dev-head-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-right: 32px;
+  }
+  .dev-avatar {
+    width: 66px;
+    height: 66px;
+    border-radius: 15px;
+    padding: 2px;
+    background: linear-gradient(135deg, #253289 0%, #3B5BFF 62%, #E01A27 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 8px 24px rgba(37, 50, 137, 0.58), 0 0 0 1px rgba(147, 197, 253, 0.35);
+  }
+  .dev-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    border-radius: 13px;
+    display: block;
+    background: #E2E8F0;
+  }
+  .dev-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .dev-modal-name {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #FFFFFF;
+    line-height: 1.2;
+  }
+  .dev-id-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(59, 130, 246, 0.22);
+    border: 1px solid rgba(96, 165, 250, 0.5);
+    color: #BFDBFE;
+  }
+  .dev-modal-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #93C5FD;
+    margin-top: 3px;
+  }
+  .dev-modal-dept {
+    font-size: 11px;
+    color: #CBD5E1;
+    margin-top: 2px;
+    line-height: 1.35;
+  }
+  .dev-project-strip {
+    margin-top: 14px;
+    padding: 8.5px 12px;
+    border-radius: 9px;
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.13) 0%, rgba(37, 50, 137, 0.28) 100%);
+    border: 1px solid rgba(250, 204, 21, 0.38);
+    font-size: 11px;
+    font-weight: 700;
+    color: #FEF3C7;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dev-project-strip .star { color: #FACC15; font-size: 13px; }
+  .dev-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 13px;
+  }
+  .dev-info-box {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 9px;
+    padding: 8px 10px;
+    min-width: 0;
+  }
+  .dev-info-lbl {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #94A3B8;
+  }
+  .dev-info-val {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #F8FAFC;
+    margin-top: 2.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dev-info-val a {
+    color: #F8FAFC;
+    text-decoration: none;
+  }
+  .dev-info-val a:hover { color: #93C5FD; text-decoration: underline; }
+
+  .dev-primary-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    margin-top: 14px;
+  }
+  .dev-btn-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: transform 0.15s ease, filter 0.15s ease, border-color 0.15s ease;
+    text-align: center;
+  }
+  .dev-btn-link.primary {
+    background: linear-gradient(135deg, #253289 0%, #3B5BFF 65%, #1D4ED8 100%);
+    border: 1px solid rgba(147, 197, 253, 0.65);
+    color: #FFFFFF;
+    box-shadow: 0 8px 22px rgba(37, 50, 137, 0.5);
+  }
+  .dev-btn-link.secondary {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #F8FAFC;
+  }
+  .dev-btn-link:hover { transform: translateY(-1px); filter: brightness(1.12); border-color: #93C5FD; }
+
+  .dev-quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .dev-qpill {
+    flex: 1;
+    min-width: 92px;
+    text-align: center;
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #CBD5E1;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  .dev-qpill:hover {
+    background: rgba(59, 130, 246, 0.2);
+    border-color: rgba(96, 165, 250, 0.55);
+    color: #FFFFFF;
+  }
+  .dev-locate-btn {
+    margin-top: 12px;
+    width: 100%;
+    padding: 8.5px 12px;
+    border-radius: 8px;
+    background: rgba(224, 26, 39, 0.15);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: #FECACA;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .dev-locate-btn:hover {
+    background: rgba(224, 26, 39, 0.85);
+    border-color: #FCA5A5;
+    color: #FFFFFF;
+  }
+
+  @media (max-width: 900px) {
+    .intro-credit { bottom: 68px; font-size: 10px; padding: 6px 12px; }
+  }
+  @media (max-width: 1050px) {
+    .sidebar { width: 264px; }
+    .inspector, .int-sidebar { width: 320px; }
+  }
+  @media (max-width: 780px) {
+    .sidebar { display: none; }
+    .interior-modal.open { flex-direction: column; }
+    .int-sidebar { width: 100%; height: 42%; border-left: none; border-top: 1px solid rgba(255,255,255,0.14); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Cinematic 6.5s Walton Keynote Branding Intro -->
+<div class="brand-intro" id="brand-intro">
+  <canvas id="intro-fx-canvas"></canvas>
+
+  <div class="intro-center">
+    <div class="intro-eyebrow"><span class="dot"></span><span>Global Tech &bull; Made in Bangladesh</span></div>
+    <div class="intro-logo-stage">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/e/ef/Walton_Group_Logo.png" alt="Walton Hi-Tech Industries PLC." crossorigin="anonymous" />
+    </div>
+    <div class="intro-title">WALTON HI-TECH INDUSTRIES PLC.</div>
+    <div class="intro-accent-line"><div class="ab"></div><div class="ar"></div></div>
+    <div class="intro-tagline" id="intro-tagline">Smart Manufacturing &bull; Research &amp; Innovation</div>
+    <div class="intro-loc">3D Headquarters Digital Twin &nbsp;|&nbsp; Chandra, Kaliakoir, Gazipur, Bangladesh</div>
+
+    <div class="intro-kpis">
+      <div class="intro-kpi">
+        <div class="intro-kpi-num" id="kpi-sqft">0.0<span>M+</span></div>
+        <div class="intro-kpi-lbl">Sq. Ft. Mega Campus</div>
+      </div>
+      <div class="intro-kpi">
+        <div class="intro-kpi-num" id="kpi-bldgs">0</div>
+        <div class="intro-kpi-lbl">3D Mapped Buildings</div>
+      </div>
+      <div class="intro-kpi">
+        <div class="intro-kpi-num" id="kpi-units">0</div>
+        <div class="intro-kpi-lbl">Flagship Plants &amp; R&amp;I</div>
+      </div>
+    </div>
+
+    <div class="intro-progress-wrap">
+      <div class="intro-progress-track"><div class="intro-progress-fill"></div></div>
+      <div class="intro-progress-meta">
+        <span id="intro-status">Acquiring Satellite Telemetry (24.0413°N, 90.2364°E)...</span>
+        <span id="intro-pct">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro-credit">
+    <span class="ic-dot"></span>
+    <span>3D Digital Twin Engineered by <strong>Md. Mahfujul Karim Sheikh</strong> (ID: 70351) &bull; R&amp;I (Mobile &ndash; SWQA)</span>
+  </div>
+
+  <button class="intro-skip" onclick="dismissIntro(true)">Skip Intro &rarr;</button>
+</div>
+
+<div id="map"></div>
+<div class="vignette"></div>
+
+<!-- Live Hover Tooltip for All 69 Real Buildings -->
+<div class="map-tooltip" id="map-tooltip">
+  <div class="mt-title" id="mt-title"></div>
+  <div class="mt-meta" id="mt-meta"></div>
+  <div class="mt-desc" id="mt-desc"></div>
+  <div class="mt-hint">Click to inspect floors &amp; enter 3D Interior View &rarr;</div>
+</div>
+
+<!-- Top Status Pill -->
+<div class="stage-pill">
+  <span class="live-dot"></span>
+  <span id="stage-text">Walton HQ 3D Digital Twin &bull; 69 Real Mapped Buildings</span>
+</div>
+
+<!-- Compact Right-Side Google Maps Quick Link -->
+<a class="gmaps-float-btn" id="gmaps-float-btn" href="https://www.google.com/maps/search/?api=1&query=24.04127,90.23639" target="_blank" rel="noopener noreferrer" title="Open Walton Hi-Tech Industries PLC. HQ in Google Maps">
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7Z" fill="#E01A27" stroke="#FCA5A5" stroke-width="1.4"/>
+    <circle cx="12" cy="9" r="2.6" fill="#FFFFFF"/>
+  </svg>
+  <span>View on Google Maps &nearr;</span>
+</a>
+
+<!-- Left Campus Explorer & Search Sidebar -->
+<aside class="sidebar">
+  <div class="brand-bar"><div class="b"></div><div class="r"></div></div>
+  <div class="sb-header">
+    <div class="brand-row">
+      <div class="logo-pill">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/e/ef/Walton_Group_Logo.png" alt="Walton" crossorigin="anonymous" />
+      </div>
+      <div>
+        <h1>WALTON HQ 3D TWIN</h1>
+        <div class="sub">Chandra, Kaliakoir, Gazipur</div>
+      </div>
+    </div>
+    <div class="stats-mini">
+      <div class="stat-box"><div class="stat-num">69</div><div class="stat-lbl">Real Bldgs</div></div>
+      <div class="stat-box"><div class="stat-num">12</div><div class="stat-lbl">Major Plants</div></div>
+      <div class="stat-box"><div class="stat-num" id="stat-cam">60°</div><div class="stat-lbl">3D Pitch</div></div>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <input id="search-input" class="search-input" type="text" placeholder="Search plant, floor, lab or machine (SMT, SWQA, CNC)..." oninput="renderBuildingList()" />
+    <div class="filter-pills">
+      <button class="fpill active" onclick="setCategory('all', this)">All Units</button>
+      <button class="fpill" onclick="setCategory('electronics', this)">Mobile/Tech</button>
+      <button class="fpill" onclick="setCategory('heavy', this)">Heavy Plants</button>
+      <button class="fpill" onclick="setCategory('testing', this)">R&amp;I/Labs</button>
+      <button class="fpill" onclick="setCategory('support', this)">HQ/Support</button>
+    </div>
+  </div>
+
+  <div class="bldg-list" id="bldg-list"></div>
+
+  <div class="dev-footer" onclick="openDevModal()" title="View Developer Profile, Official ID & Bio Link">
+    <div class="df-top">
+      <span class="df-lbl">Developed By</span>
+      <span class="df-id">ID: 70351</span>
+    </div>
+    <div class="df-main">
+      <div class="df-info">
+        <div class="df-name">Md. Mahfujul Karim Sheikh</div>
+        <div class="df-role">SWQA Team &bull; Dept. of R&amp;I (Mobile)</div>
+      </div>
+      <span class="df-cta">Bio / Connect &nearr;</span>
+    </div>
+  </div>
+</aside>
+
+<!-- Right Outdoor Building Inspector Drawer -->
+<aside class="inspector closed" id="inspector">
+  <div class="brand-bar"><div class="b"></div><div class="r"></div></div>
+  <div class="insp-head">
+    <button class="insp-close" onclick="closeInspector()" title="Close">&times;</button>
+    <div class="insp-zone-row" id="insp-badges"></div>
+    <div class="insp-title" id="insp-title">Select a Building</div>
+    <div class="insp-sub" id="insp-sub">Click any 3D building on the map to visualize its interior floors &amp; machineries.</div>
+
+    <button class="enter-3d-btn" onclick="openInterior3D()">
+      &#9881; Open Interactive 3D Building Interior &amp; Machinery View
+    </button>
+
+    <div class="insp-metrics">
+      <div class="im-box"><div class="im-l">Footprint</div><div class="im-v" id="insp-area">—</div></div>
+      <div class="im-box"><div class="im-l">Levels</div><div class="im-v" id="insp-levels">—</div></div>
+      <div class="im-box"><div class="im-l">Machineries</div><div class="im-v" id="insp-mach-count">—</div></div>
+    </div>
+  </div>
+
+  <div class="inspector-body">
+    <div class="sec-heading">
+      <span>Floor-by-Floor Slice (Highlights on 3D Map)</span>
+    </div>
+    <div class="floor-stack" id="floor-stack"></div>
+
+    <div class="sec-heading"><span>Floor Operations &amp; Machineries</span></div>
+    <div class="floor-detail-card" id="floor-detail-card"></div>
+
+    <div class="edit-bar">
+      <button class="btn sm" onclick="toggleEditMode()">&#9998; Customize Exact Floor / Machines</button>
+      <button class="btn sm" onclick="exportCampusJson()">&#8681; Export JSON</button>
+      <button class="btn sm" onclick="resetCustomData()">Reset</button>
+    </div>
+    <div id="edit-panel" style="display:none;">
+      <textarea id="edit-json" class="edit-area"></textarea>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button class="btn sm active" onclick="saveBuildingEdit()">Save Locally</button>
+        <button class="btn sm" onclick="toggleEditMode(false)">Cancel</button>
+      </div>
+    </div>
+
+    <div class="honest-note">
+      <strong>Tip:</strong> Click the gradient button above (or double-click any 3D building) to open the <strong>Real-Time 3D Cutaway Interior</strong> where you can explode floors, rotate 360°, and watch animated SMT lines, RF labs, CNCs, robotics &amp; furnaces inside!
+    </div>
+  </div>
+</aside>
+
+<!-- Bottom Control Dock -->
+<div class="dock">
+  <button class="btn accent" onclick="startGuidedTour()">&#9654; 3D Campus Tour</button>
+  <button class="btn" onclick="startFlyIn()">&#9992; Fly-In</button>
+  <button class="btn active" id="btn-orbit" onclick="toggleOrbit()">&#10227; Orbit: ON</button>
+  <div class="dock-sep"></div>
+  <button class="btn active" id="mode-sat" onclick="setVisualMode('satellite', this)">Satellite 3D</button>
+  <button class="btn" id="mode-vec" onclick="setVisualMode('vector', this)">Vector 3D</button>
+  <button class="btn" id="mode-night" onclick="setVisualMode('night', this)">Night 3D</button>
+  <div class="dock-sep"></div>
+  <button class="btn active" id="btn-labels" onclick="toggleLabels()">Labels</button>
+  <button class="btn" onclick="toggleCinema(true)">Hide UI</button>
+</div>
+<button class="show-ui-btn" onclick="toggleCinema(false)">Show Controls</button>
+
+<!-- =====================================================================
+     LEVEL 2: INTERACTIVE 3D BUILDING INTERIOR VISUALIZER (THREE.JS WEBGL)
+     ===================================================================== -->
+<div class="interior-modal" id="interior-modal">
+  <div class="int-viewport" id="int-viewport">
+    <canvas id="interior-canvas"></canvas>
+    <div id="int-labels-layer"></div>
+
+    <div class="int-top-bar">
+      <div class="int-title-box">
+        <div class="logo-pill"><img src="https://upload.wikimedia.org/wikipedia/commons/e/ef/Walton_Group_Logo.png" alt="Walton" crossorigin="anonymous" /></div>
+        <div>
+          <h2 id="int-modal-title">3D Building Interior</h2>
+          <p id="int-modal-sub">Interactive 3D Cutaway &bull; Live Animated Machineries</p>
+        </div>
+      </div>
+      <button class="int-back-btn" onclick="closeInterior3D()">&larr; Back to Campus 3D Map</button>
+    </div>
+
+    <div class="int-legend">
+      <div><strong>3D Controls:</strong> Drag to rotate 360° &bull; Scroll to zoom</div>
+      <div><strong>Click any 3D machine</strong> or floor tab to focus &amp; inspect specs</div>
+    </div>
+
+    <div class="int-dock">
+      <button class="btn active" id="int-mode-exploded" onclick="setInteriorViewMode('exploded')">Exploded Floors</button>
+      <button class="btn" id="int-mode-stacked" onclick="setInteriorViewMode('stacked')">Stacked Cutaway</button>
+      <button class="btn" id="int-mode-single" onclick="setInteriorViewMode('single')">Isolate Active Floor</button>
+      <div class="dock-sep"></div>
+      <button class="btn active" id="int-btn-walls" onclick="toggleInteriorWalls()">X-Ray Glass</button>
+      <button class="btn active" id="int-btn-spin" onclick="toggleInteriorSpin()">Auto-Rotate</button>
+      <button class="btn" onclick="resetInteriorCamera()">Reset View</button>
+    </div>
+  </div>
+
+  <aside class="int-sidebar">
+    <div class="brand-bar"><div class="b"></div><div class="r"></div></div>
+    <div class="int-sb-head">
+      <h3 id="int-sb-title">Floor &amp; Machinery Visual Guide</h3>
+      <p id="int-sb-sub">Select a floor below to isolate its 3D layout &amp; active production lines.</p>
+    </div>
+    <div class="int-sidebar-body">
+      <div class="sec-heading"><span>3D Floor Stack</span><span>Click to focus</span></div>
+      <div class="floor-stack" id="int-floor-stack"></div>
+
+      <div class="sec-heading"><span>Machines &amp; Zones on This Floor</span></div>
+      <div class="floor-detail-card" id="int-floor-detail"></div>
+
+      <div class="honest-note">
+        <strong>3D Cutaway Visualization:</strong> Represents the architectural multi-floor layout and live animated industrial machinery zones of this Walton facility. Click <em>Back to Campus 3D Map &rarr; Customize</em> to modify exact internal floor/machine assignments.
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Glassmorphic Developer Profile & Bio Link Modal -->
+<div class="dev-modal-backdrop" id="dev-modal" onclick="if(event.target===this) closeDevModal()">
+  <div class="dev-modal-card" role="dialog" aria-modal="true" aria-labelledby="dev-modal-heading">
+    <div class="brand-bar"><div class="b"></div><div class="r"></div></div>
+    <button class="dev-modal-close" onclick="closeDevModal()" title="Close (Esc)">&times;</button>
+    <div class="dev-modal-body">
+      <div class="dev-head-row">
+        <div class="dev-avatar"><img src="data:image/jpeg;base64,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" alt="Md. Mahfujul Karim Sheikh" /></div>
+        <div>
+          <div class="dev-name-row">
+            <div class="dev-modal-name" id="dev-modal-heading">Md. Mahfujul Karim Sheikh</div>
+            <span class="dev-id-pill">ID: 70351</span>
+          </div>
+          <div class="dev-modal-title">Assistant Senior Officer &bull; SWQA Team</div>
+          <div class="dev-modal-dept">Dept. of Research &amp; Innovation (Mobile) &bull; Walton Hi-Tech Industries PLC.</div>
+        </div>
+      </div>
+
+      <div class="dev-project-strip">
+        <span class="star">&#9733;</span>
+        <span>Concept, Architecture &amp; 3D HQ Digital Twin Engineering</span>
+      </div>
+
+      <div class="dev-info-grid">
+        <div class="dev-info-box">
+          <div class="dev-info-lbl">Official Email</div>
+          <div class="dev-info-val"><a href="mailto:mahfujul70351@waltonplc.com">mahfujul70351@waltonplc.com</a></div>
+        </div>
+        <div class="dev-info-box">
+          <div class="dev-info-lbl">Official Mobile</div>
+          <div class="dev-info-val"><a href="tel:+8801686692961">+880 1686-692961</a></div>
+        </div>
+        <div class="dev-info-box">
+          <div class="dev-info-lbl">WeChat ID</div>
+          <div class="dev-info-val">mahfuj735</div>
+        </div>
+        <div class="dev-info-box">
+          <div class="dev-info-lbl">Campus Lab</div>
+          <div class="dev-info-val">Walton Computer &amp; Mobile (3F)</div>
+        </div>
+      </div>
+
+      <div class="dev-primary-actions">
+        <a class="dev-btn-link primary" href="https://bio.link/mahfuj735" target="_blank" rel="noopener noreferrer">
+          bio.link/mahfuj735 &nearr;
+        </a>
+        <a class="dev-btn-link secondary" href="https://mahfujulkarim.tech" target="_blank" rel="noopener noreferrer">
+          mahfujulkarim.tech &nearr;
+        </a>
+      </div>
+
+      <div class="dev-quick-links">
+        <a class="dev-qpill" href="https://www.linkedin.com/in/md-mahfujul-karim-sheikh-12b85b202/" target="_blank" rel="noopener noreferrer">LinkedIn &nearr;</a>
+        <a class="dev-qpill" href="https://github.com/mahfuj735" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+        <a class="dev-qpill" href="https://scholar.google.com/citations?user=vswsSlkAAAAJ&amp;hl=en" target="_blank" rel="noopener noreferrer">Scholar &nearr;</a>
+        <a class="dev-qpill" href="https://www.researchgate.net/profile/Md-Mahfujul-Karim-Sheikh" target="_blank" rel="noopener noreferrer">ResearchGate &nearr;</a>
+      </div>
+
+      <button class="dev-locate-btn" onclick="locateSwqaLab()">
+        &#9733; Locate 3F SWQA Lab — Walton Computer and Mobile &rarr;
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// 69 Real OpenStreetMap Walton Buildings + North & South Official Perimeter Boundaries
+const REAL_CAMPUS = {"southBoundary":[[90.233977,24.033158],[90.234168,24.033131],[90.234235,24.033006],[90.234109,24.032744],[90.233910,24.032519],[90.233795,24.032112],[90.233872,24.031889],[90.234066,24.031794],[90.234272,24.031722],[90.234495,24.031691],[90.234731,24.031664],[90.234876,24.031742],[90.234929,24.031896],[90.234929,24.031958],[90.234996,24.032063],[90.235104,24.032318],[90.235176,24.032452],[90.235334,24.032609],[90.235468,24.032700],[90.235624,24.032634],[90.235726,24.032668],[90.235871,24.032656],[90.236013,24.032710],[90.236126,24.032955],[90.236238,24.033036],[90.236413,24.032920],[90.236472,24.032967],[90.236716,24.032864],[90.236785,24.032810],[90.236571,24.032379],[90.236450,24.032237],[90.236543,24.032113],[90.236773,24.032004],[90.236980,24.031939],[90.237099,24.031978],[90.237185,24.032161],[90.237359,24.032135],[90.237498,24.032148],[90.237566,24.032184],[90.238156,24.031906],[90.238251,24.031927],[90.238353,24.032186],[90.238302,24.032419],[90.237968,24.032585],[90.237791,24.032782],[90.237704,24.033105],[90.237638,24.033209],[90.237455,24.033097],[90.237324,24.033185],[90.237249,24.033327],[90.236643,24.033768],[90.236335,24.033876],[90.236340,24.034153],[90.236472,24.034344],[90.236566,24.034483],[90.236638,24.034790],[90.236737,24.034858],[90.236920,24.034794],[90.237193,24.034709],[90.237432,24.034743],[90.237676,24.034988],[90.237606,24.035176],[90.237496,24.035238],[90.237424,24.035397],[90.237290,24.035507],[90.237324,24.035742],[90.237467,24.036041],[90.237290,24.036186],[90.236645,24.036314],[90.236215,24.036400],[90.235308,24.036404],[90.233663,24.036400],[90.233425,24.036448],[90.233089,24.036448],[90.232456,24.036455],[90.230745,24.036440],[90.230734,24.035647],[90.231174,24.035529],[90.231233,24.035218],[90.231164,24.034907],[90.231107,24.034834],[90.231249,24.034594],[90.231515,24.034322],[90.231724,24.033974],[90.231689,24.033327],[90.231853,24.033116],[90.232035,24.033089],[90.232293,24.033148],[90.232282,24.033400],[90.232690,24.033388],[90.232722,24.033606],[90.232977,24.033756],[90.233223,24.033846],[90.233543,24.033856],[90.233824,24.033741],[90.233804,24.033576],[90.233977,24.033158]],"northBoundary":[[90.235578,24.036658],[90.236815,24.036575],[90.236815,24.037310],[90.237405,24.037614],[90.237188,24.038498],[90.237048,24.038562],[90.236812,24.039057],[90.236603,24.039179],[90.236501,24.039522],[90.236548,24.039638],[90.236532,24.039992],[90.236823,24.040121],[90.237185,24.040090],[90.238379,24.039454],[90.238727,24.039522],[90.238980,24.039620],[90.238843,24.039860],[90.238532,24.039985],[90.238352,24.040196],[90.238357,24.040463],[90.238459,24.041065],[90.238625,24.041310],[90.239937,24.041254],[90.239781,24.041859],[90.238690,24.041727],[90.238296,24.041612],[90.237751,24.041051],[90.237547,24.040987],[90.237346,24.040982],[90.236973,24.041095],[90.236329,24.041568],[90.236831,24.042596],[90.237142,24.042775],[90.237182,24.043091],[90.237003,24.043170],[90.236976,24.043537],[90.237206,24.043814],[90.237201,24.043882],[90.237048,24.043936],[90.236920,24.044135],[90.236858,24.044355],[90.236667,24.045254],[90.236582,24.045959],[90.236190,24.045954],[90.236252,24.045614],[90.235812,24.045585],[90.235742,24.044864],[90.235538,24.044779],[90.235573,24.044402],[90.235790,24.043904],[90.235809,24.043328],[90.235668,24.043326],[90.235517,24.043044],[90.235211,24.042878],[90.234988,24.042778],[90.235206,24.042403],[90.235055,24.042119],[90.234905,24.042121],[90.234894,24.041918],[90.235026,24.041651],[90.235042,24.041051],[90.234897,24.040860],[90.234425,24.040620],[90.234622,24.040388],[90.234712,24.040172],[90.234701,24.039872],[90.234608,24.039810],[90.234591,24.039662],[90.234889,24.039648],[90.235077,24.039756],[90.235187,24.039113],[90.235224,24.039003],[90.234876,24.039000],[90.234967,24.038885],[90.235206,24.038652],[90.235450,24.038077],[90.235438,24.037834],[90.235375,24.037582],[90.235101,24.037349],[90.234784,24.037205],[90.234398,24.037153],[90.233918,24.037220],[90.233883,24.037682],[90.233449,24.037653],[90.233288,24.037484],[90.233264,24.037217],[90.233119,24.037163],[90.233087,24.036926],[90.232861,24.036862],[90.232851,24.036683],[90.235578,24.036658]],"buildings":[{"id":591999046,"center":[90.23281,24.03508],"coords":[[90.232530,24.034253],[90.232532,24.034419],[90.232634,24.034418],[90.232635,24.034513],[90.232503,24.034514],[90.232510,24.035238],[90.232613,24.035237],[90.232614,24.035325],[90.232511,24.035326],[90.232514,24.035659],[90.232562,24.035659],[90.232563,24.035725],[90.232515,24.035725],[90.232520,24.036320],[90.233399,24.036313],[90.233385,24.034829],[90.233432,24.034828],[90.233429,24.034505],[90.233382,24.034505],[90.233379,24.034246],[90.232530,24.034253]],"osmName":"","area":20321,"zone":"South"},{"id":591999045,"center":[90.23479,24.03601],"coords":[[90.233840,24.036312],[90.234032,24.036312],[90.234032,24.036330],[90.235234,24.036329],[90.235234,24.036300],[90.235279,24.036300],[90.235279,24.036323],[90.235576,24.036323],[90.235576,24.036290],[90.235658,24.036290],[90.235658,24.036229],[90.235733,24.036229],[90.235732,24.036140],[90.235892,24.036140],[90.235776,24.035627],[90.235707,24.035615],[90.235707,24.035438],[90.233839,24.035441],[90.233839,24.035551],[90.233812,24.035551],[90.233813,24.035658],[90.233847,24.035658],[90.233847,24.035709],[90.233821,24.035709],[90.233822,24.036218],[90.233840,24.036218],[90.233840,24.036312]],"osmName":"Walton Compressor Plant","area":19466,"zone":"South"},{"id":1333693609,"center":[90.23639,24.04419],"coords":[[90.236070,24.045354],[90.236519,24.045370],[90.236678,24.044387],[90.236721,24.044326],[90.236710,24.044226],[90.236816,24.044203],[90.236859,24.043353],[90.236923,24.042994],[90.236838,24.042978],[90.236785,24.042804],[90.236119,24.043096],[90.236060,24.044164],[90.236087,24.044196],[90.236076,24.044296],[90.235984,24.044283],[90.235969,24.044729],[90.236026,24.044743],[90.236005,24.045078],[90.236075,24.045096],[90.236070,24.045354]],"osmName":"","area":18617,"zone":"North"},{"id":1333693611,"center":[90.23592,24.04068],"coords":[[90.235541,24.041480],[90.236893,24.040829],[90.236271,24.039913],[90.234989,24.040506],[90.235541,24.041480]],"osmName":"","area":18160,"zone":"North"},{"id":591998983,"center":[90.23886,24.03639],"coords":[[90.238254,24.036881],[90.239727,24.036537],[90.239602,24.036091],[90.239560,24.036100],[90.239494,24.035862],[90.237968,24.036218],[90.238107,24.036713],[90.238201,24.036691],[90.238254,24.036881]],"osmName":"Walton Micro-Tech Corporation","area":12553,"zone":"East"},{"id":591999044,"center":[90.23576,24.03340],"coords":[[90.235154,24.034190],[90.236078,24.033960],[90.236015,24.033746],[90.235980,24.033755],[90.235903,24.033494],[90.235937,24.033486],[90.235910,24.033396],[90.235881,24.033403],[90.235802,24.033138],[90.235831,24.033131],[90.235789,24.032989],[90.235758,24.032997],[90.235720,24.032869],[90.234826,24.033092],[90.235154,24.034190]],"osmName":"","area":12052,"zone":"South"},{"id":591999023,"center":[90.23665,24.03573],"coords":[[90.236324,24.036361],[90.237270,24.036132],[90.236967,24.035091],[90.236022,24.035320],[90.236324,24.036361]],"osmName":"","area":11871,"zone":"South"},{"id":1333693610,"center":[90.23593,24.04229],"coords":[[90.235820,24.042955],[90.236604,24.042573],[90.236062,24.041608],[90.235236,24.042044],[90.235820,24.042955]],"osmName":"","area":11108,"zone":"North"},{"id":1549092252,"center":[90.23670,24.03839],"coords":[[90.236578,24.038008],[90.236578,24.038126],[90.236471,24.038126],[90.236476,24.038920],[90.236825,24.038920],[90.236825,24.038738],[90.236798,24.038738],[90.236798,24.038170],[90.236820,24.038170],[90.236820,24.038008],[90.236578,24.038008]],"osmName":"","area":3289,"zone":"North"},{"id":1333693631,"center":[90.23849,24.03964],"coords":[[90.238203,24.040107],[90.238824,24.039759],[90.238681,24.039533],[90.238614,24.039565],[90.238593,24.039531],[90.238558,24.039537],[90.238537,24.039522],[90.238478,24.039552],[90.238436,24.039505],[90.237969,24.039757],[90.238203,24.040107]],"osmName":"","area":3136,"zone":"North"},{"id":646700405,"center":[90.23906,24.04161],"coords":[[90.238748,24.041736],[90.239349,24.041759],[90.239358,24.041477],[90.238768,24.041458],[90.238748,24.041736]],"osmName":"Walton Hi-Tech Industries Ltd.","area":1885,"zone":"North"},{"id":591998982,"center":[90.24017,24.03625],"coords":[[90.239795,24.036392],[90.240565,24.036227],[90.240536,24.036117],[90.239766,24.036281],[90.239795,24.036392]],"osmName":"","area":1014,"zone":"East"},{"id":591998974,"center":[90.24040,24.03589],"coords":[[90.240323,24.036074],[90.240555,24.036026],[90.240473,24.035699],[90.240241,24.035747],[90.240323,24.036074]],"osmName":"","area":899,"zone":"East"},{"id":591998979,"center":[90.23980,24.03558],"coords":[[90.239599,24.035715],[90.240056,24.035584],[90.240006,24.035439],[90.239549,24.035570],[90.239599,24.035715]],"osmName":"","area":824,"zone":"East"},{"id":591999026,"center":[90.23505,24.03532],"coords":[[90.234786,24.035395],[90.235098,24.035392],[90.235098,24.035331],[90.235268,24.035330],[90.235267,24.035243],[90.234784,24.035248],[90.234786,24.035395]],"osmName":"","area":685,"zone":"South"},{"id":591998951,"center":[90.23992,24.03522],"coords":[[90.239689,24.035431],[90.240052,24.035351],[90.240024,24.035114],[90.239965,24.035116],[90.239988,24.035294],[90.239810,24.035346],[90.239953,24.035068],[90.239887,24.035026],[90.239689,24.035431]],"osmName":"","area":649,"zone":"East"},{"id":1331347106,"center":[90.23998,24.04007],"coords":[[90.239767,24.040060],[90.240143,24.040200],[90.240178,24.040072],[90.239840,24.039935],[90.239767,24.040060]],"osmName":"","area":591,"zone":"East"},{"id":591999022,"center":[90.23729,24.03531],"coords":[[90.237283,24.035428],[90.237406,24.035404],[90.237339,24.035113],[90.237186,24.035142],[90.237240,24.035376],[90.237270,24.035371],[90.237283,24.035428]],"osmName":"","area":504,"zone":"South"},{"id":591999038,"center":[90.23394,24.03406],"coords":[[90.233843,24.034161],[90.234076,24.034088],[90.234030,24.033968],[90.233798,24.034041],[90.233843,24.034161]],"osmName":"","area":352,"zone":"South"},{"id":586570973,"center":[90.23748,24.03508],"coords":[[90.237402,24.035181],[90.237595,24.035138],[90.237554,24.034988],[90.237362,24.035031],[90.237402,24.035181]],"osmName":"","area":346,"zone":"South"},{"id":591999027,"center":[90.23442,24.03532],"coords":[[90.234330,24.035398],[90.234520,24.035396],[90.234518,24.035242],[90.234328,24.035243],[90.234330,24.035398]],"osmName":"","area":332,"zone":"South"},{"id":591999021,"center":[90.23486,24.03248],"coords":[[90.234817,24.032609],[90.234962,24.032566],[90.234927,24.032467],[90.234866,24.032485],[90.234824,24.032368],[90.234741,24.032393],[90.234817,24.032609]],"osmName":"","area":300,"zone":"South"},{"id":591998998,"center":[90.23648,24.03457],"coords":[[90.236458,24.034688],[90.236572,24.034653],[90.236497,24.034448],[90.236384,24.034483],[90.236458,24.034688]],"osmName":"","area":292,"zone":"South"},{"id":591999028,"center":[90.23420,24.03530],"coords":[[90.234108,24.035371],[90.234301,24.035363],[90.234295,24.035229],[90.234102,24.035237],[90.234108,24.035371]],"osmName":"","area":292,"zone":"South"},{"id":591999035,"center":[90.23280,24.03380],"coords":[[90.232666,24.033804],[90.232911,24.033871],[90.232936,24.033795],[90.232690,24.033728],[90.232666,24.033804]],"osmName":"","area":228,"zone":"South"},{"id":591998997,"center":[90.23635,24.03442],"coords":[[90.236315,24.034506],[90.236448,24.034432],[90.236376,24.034326],[90.236243,24.034400],[90.236315,24.034506]],"osmName":"","area":219,"zone":"South"},{"id":591999030,"center":[90.23141,24.03639],"coords":[[90.231279,24.036432],[90.231542,24.036427],[90.231541,24.036354],[90.231277,24.036359],[90.231279,24.036432]],"osmName":"","area":217,"zone":"South"},{"id":586570976,"center":[90.23617,24.03437],"coords":[[90.236107,24.034445],[90.236233,24.034445],[90.236233,24.034303],[90.236108,24.034303],[90.236107,24.034445]],"osmName":"","area":202,"zone":"South"},{"id":591999019,"center":[90.23432,24.03474],"coords":[[90.234276,24.034830],[90.234384,24.034821],[90.234368,24.034659],[90.234259,24.034668],[90.234276,24.034830]],"osmName":"","area":201,"zone":"South"},{"id":586570977,"center":[90.23613,24.03424],"coords":[[90.236062,24.034284],[90.236201,24.034284],[90.236202,24.034197],[90.236062,24.034196],[90.236062,24.034284]],"osmName":"","area":138,"zone":"South"},{"id":591998990,"center":[90.23651,24.03474],"coords":[[90.236441,24.034811],[90.236519,24.034801],[90.236509,24.034735],[90.236576,24.034727],[90.236569,24.034680],[90.236424,24.034698],[90.236441,24.034811]],"osmName":"","area":137,"zone":"South"},{"id":591999043,"center":[90.23442,24.03408],"coords":[[90.234373,24.034145],[90.234475,24.034145],[90.234475,24.034023],[90.234398,24.034023],[90.234398,24.034074],[90.234373,24.034074],[90.234373,24.034145]],"osmName":"","area":125,"zone":"South"},{"id":591999036,"center":[90.23268,24.03390],"coords":[[90.232608,24.033930],[90.232727,24.033962],[90.232754,24.033877],[90.232636,24.033845],[90.232608,24.033930]],"osmName":"","area":122,"zone":"South"},{"id":591998989,"center":[90.23625,24.03521],"coords":[[90.236187,24.035257],[90.236338,24.035222],[90.236319,24.035157],[90.236168,24.035193],[90.236187,24.035257]],"osmName":"","area":117,"zone":"South"},{"id":592023646,"center":[90.23392,24.03345],"coords":[[90.233856,24.033505],[90.233931,24.033527],[90.233974,24.033402],[90.233899,24.033380],[90.233856,24.033505]],"osmName":"","area":116,"zone":"South"},{"id":591998996,"center":[90.23627,24.03429],"coords":[[90.236236,24.034354],[90.236317,24.034352],[90.236313,24.034234],[90.236232,24.034236],[90.236236,24.034354]],"osmName":"","area":108,"zone":"South"},{"id":586570979,"center":[90.23617,24.03400],"coords":[[90.236137,24.034060],[90.236217,24.034050],[90.236200,24.033940],[90.236121,24.033949],[90.236137,24.034060]],"osmName":"","area":101,"zone":"South"},{"id":591999033,"center":[90.23108,24.03638],"coords":[[90.231023,24.036418],[90.231138,24.036423],[90.231142,24.036347],[90.231027,24.036342],[90.231023,24.036418]],"osmName":"","area":98,"zone":"South"},{"id":591999039,"center":[90.23420,24.03423],"coords":[[90.234156,24.034274],[90.234248,24.034274],[90.234248,24.034183],[90.234156,24.034183],[90.234156,24.034274]],"osmName":"","area":94,"zone":"South"},{"id":591999025,"center":[90.23525,24.03519],"coords":[[90.235190,24.035224],[90.235310,24.035223],[90.235309,24.035154],[90.235189,24.035155],[90.235190,24.035224]],"osmName":"","area":93,"zone":"South"},{"id":591998995,"center":[90.23596,24.03413],"coords":[[90.235917,24.034180],[90.236010,24.034167],[90.235996,24.034086],[90.235903,24.034100],[90.235917,24.034180]],"osmName":"","area":87,"zone":"South"},{"id":591999034,"center":[90.23298,24.03389],"coords":[[90.232914,24.033906],[90.233016,24.033934],[90.233038,24.033866],[90.232936,24.033838],[90.232914,24.033906]],"osmName":"","area":86,"zone":"South"},{"id":586570978,"center":[90.23618,24.03412],"coords":[[90.236150,24.034178],[90.236221,24.034170],[90.236207,24.034066],[90.236136,24.034074],[90.236150,24.034178]],"osmName":"","area":85,"zone":"South"},{"id":591999040,"center":[90.23466,24.03430],"coords":[[90.234602,24.034334],[90.234719,24.034334],[90.234719,24.034270],[90.234602,24.034270],[90.234602,24.034334]],"osmName":"","area":84,"zone":"South"},{"id":591999010,"center":[90.23373,24.03546],"coords":[[90.233692,24.035514],[90.233757,24.035515],[90.233760,24.035403],[90.233695,24.035402],[90.233692,24.035514]],"osmName":"","area":82,"zone":"South"},{"id":591999032,"center":[90.23121,24.03634],"coords":[[90.231162,24.036382],[90.231245,24.036386],[90.231249,24.036301],[90.231166,24.036297],[90.231162,24.036382]],"osmName":"","area":80,"zone":"South"},{"id":591999007,"center":[90.23392,24.03529],"coords":[[90.233894,24.035352],[90.233948,24.035353],[90.233952,24.035227],[90.233897,24.035226],[90.233894,24.035352]],"osmName":"","area":78,"zone":"South"},{"id":591999006,"center":[90.23524,24.03274],"coords":[[90.235256,24.032799],[90.235290,24.032713],[90.235221,24.032690],[90.235187,24.032776],[90.235256,24.032799]],"osmName":"","area":76,"zone":"South"},{"id":591998994,"center":[90.23593,24.03405],"coords":[[90.235890,24.034092],[90.235991,24.034072],[90.235978,24.034015],[90.235876,24.034035],[90.235890,24.034092]],"osmName":"","area":68,"zone":"South"},{"id":591999018,"center":[90.23378,24.03470],"coords":[[90.233745,24.034741],[90.233812,24.034742],[90.233814,24.034654],[90.233748,24.034652],[90.233745,24.034741]],"osmName":"","area":66,"zone":"South"},{"id":591998992,"center":[90.23609,24.03413],"coords":[[90.236071,24.034185],[90.236122,24.034184],[90.236119,24.034083],[90.236068,24.034084],[90.236071,24.034185]],"osmName":"","area":57,"zone":"South"},{"id":591999016,"center":[90.23396,24.03480],"coords":[[90.233918,24.034823],[90.234009,24.034825],[90.234011,24.034776],[90.233920,24.034774],[90.233918,24.034823]],"osmName":"","area":51,"zone":"South"},{"id":591999024,"center":[90.23495,24.03503],"coords":[[90.234908,24.035053],[90.234992,24.035052],[90.234991,24.034998],[90.234907,24.034998],[90.234908,24.035053]],"osmName":"","area":51,"zone":"South"},{"id":591999015,"center":[90.23395,24.03468],"coords":[[90.233920,24.034713],[90.233985,24.034714],[90.233986,24.034650],[90.233922,24.034648],[90.233920,24.034713]],"osmName":"","area":47,"zone":"South"},{"id":591999042,"center":[90.23451,24.03415],"coords":[[90.234485,24.034184],[90.234540,24.034184],[90.234540,24.034109],[90.234485,24.034109],[90.234485,24.034184]],"osmName":"","area":46,"zone":"South"},{"id":591999037,"center":[90.23408,24.03401],"coords":[[90.234063,24.034050],[90.234119,24.034034],[90.234097,24.033971],[90.234042,24.033987],[90.234063,24.034050]],"osmName":"","area":43,"zone":"South"},{"id":591999029,"center":[90.23273,24.03641],"coords":[[90.232695,24.036429],[90.232768,24.036432],[90.232771,24.036383],[90.232698,24.036380],[90.232695,24.036429]],"osmName":"","area":41,"zone":"South"},{"id":591999014,"center":[90.23387,24.03474],"coords":[[90.233833,24.034760],[90.233907,24.034761],[90.233909,24.034714],[90.233834,24.034712],[90.233833,24.034760]],"osmName":"","area":40,"zone":"South"},{"id":591998991,"center":[90.23626,24.03415],"coords":[[90.236234,24.034176],[90.236292,24.034174],[90.236290,24.034115],[90.236232,24.034116],[90.236234,24.034176]],"osmName":"","area":39,"zone":"South"},{"id":591999031,"center":[90.23094,24.03641],"coords":[[90.230894,24.036412],[90.230938,24.036414],[90.230937,24.036430],[90.230974,24.036431],[90.230976,24.036379],[90.230896,24.036376],[90.230894,24.036412]],"osmName":"","area":39,"zone":"South"},{"id":591999008,"center":[90.23385,24.03521],"coords":[[90.233816,24.035235],[90.233881,24.035237],[90.233882,24.035188],[90.233817,24.035186],[90.233816,24.035235]],"osmName":"","area":36,"zone":"South"},{"id":591999017,"center":[90.23385,24.03467],"coords":[[90.233818,24.034696],[90.233879,24.034697],[90.233880,24.034651],[90.233819,24.034650],[90.233818,24.034696]],"osmName":"","area":32,"zone":"South"},{"id":591999009,"center":[90.23378,24.03525],"coords":[[90.233760,24.035284],[90.233803,24.035285],[90.233805,24.035223],[90.233762,24.035222],[90.233760,24.035284]],"osmName":"","area":30,"zone":"South"},{"id":591999005,"center":[90.23533,24.03273],"coords":[[90.235295,24.032748],[90.235358,24.032749],[90.235360,24.032707],[90.235296,24.032706],[90.235295,24.032748]],"osmName":"","area":30,"zone":"South"},{"id":591998993,"center":[90.23598,24.03420],"coords":[[90.235957,24.034231],[90.235998,24.034230],[90.235996,24.034174],[90.235955,24.034176],[90.235957,24.034231]],"osmName":"","area":25,"zone":"South"},{"id":591999041,"center":[90.23451,24.03407],"coords":[[90.234483,24.034087],[90.234532,24.034087],[90.234532,24.034051],[90.234483,24.034051],[90.234483,24.034087]],"osmName":"","area":20,"zone":"South"},{"id":591999013,"center":[90.23390,24.03468],"coords":[[90.233886,24.034705],[90.233912,24.034706],[90.233913,24.034653],[90.233887,24.034653],[90.233886,24.034705]],"osmName":"","area":15,"zone":"South"},{"id":591999012,"center":[90.23394,24.03475],"coords":[[90.233924,24.034762],[90.233962,24.034763],[90.233963,24.034732],[90.233925,24.034731],[90.233924,24.034762]],"osmName":"","area":13,"zone":"South"},{"id":591999011,"center":[90.23399,24.03474],"coords":[[90.233968,24.034760],[90.234005,24.034760],[90.234006,24.034729],[90.233969,24.034728],[90.233968,24.034760]],"osmName":"","area":13,"zone":"South"}]};
+
+const CAMPUS_CENTER = [90.2361, 24.0394];
+const ROUTE_COORDS = [
+  [90.4005, 23.8434],[90.3820, 23.8760],[90.3510, 23.9050],
+  [90.3120, 23.9420],[90.2780, 23.9820],[90.2520, 24.0160],
+  [90.2410, 24.0355],[90.23592, 24.04068]
+];
+
+// Each machine includes a 3D archetype (`type`):
+// 'smt' | 'rf_lab' | 'cnc' | 'robot_line' | 'press_mold' | 'furnace' | 'chamber' | 'office_lab' | 'warehouse'
+const DEFAULT_PROFILES = {
+  1333693611: {
+    name: 'Refrigerator & Freezer Mega-Plant (Main HQ Block)',
+    shortLabel: 'Refrigerator HQ Plant',
+    category: 'heavy',
+    color: '#253289',
+    height: 32,
+    verified: 'Verified Satellite Roof ("WALTON")',
+    subtitle: 'Flagship multi-story Frost & Non-Frost Refrigerator manufacturing plant at North HQ center.',
+    floors: [
+      {
+        code: '3F', name: '3rd Floor — Refrigerator R&I & QA Center',
+        department: 'Thermal Engineering, CAD/CAE & Quality Assurance',
+        desc: 'Product styling, energy-efficiency optimization, insulation thermal simulation & endurance labs.',
+        machineries: [
+          { name: '3D CAD / CFD Thermal Workstations', zone: 'R&I Lab', type: 'office_lab', spec: 'Cooling cycle & airflow simulation for frost/non-frost cabinets' },
+          { name: 'Door Hinge & Gasket Endurance Testers', zone: 'QA Bay', type: 'chamber', spec: 'Automated 100,000+ open/close mechanical reliability rigs' },
+          { name: 'Thermal Imaging & Efficiency Test Bench', zone: 'Thermal Lab', type: 'rf_lab', spec: 'IR heat-leakage mapping & compressor duty-cycle analysis' }
+        ]
+      },
+      {
+        code: '2F', name: '2nd Floor — Thermoforming & Liner Extrusion',
+        department: 'Polymer Sheet Extrusion & Sub-Assembly',
+        desc: 'Multi-layer ABS/HIPS inner cabinet liner forming, evaporator/condenser sub-assembly & pre-foaming prep.',
+        machineries: [
+          { name: 'Multi-Layer ABS/HIPS Sheet Extruders', zone: 'Extrusion', type: 'press_mold', spec: 'Food-grade inner liner sheet manufacturing' },
+          { name: 'Automated Vacuum Thermoforming Machines', zone: 'Forming', type: 'press_mold', spec: 'High-speed inner cabinet & door liner shaping' },
+          { name: 'Condenser & Evaporator Prep Line', zone: 'Sub-Assy', type: 'robot_line', spec: 'Automated tubing prep & sub-assembly conveyor' }
+        ]
+      },
+      {
+        code: '1F', name: '1st Floor — Final Assembly & Gas Charging',
+        department: 'Main Refrigerator Assembly Conveyors',
+        desc: 'High-capacity conveyor assembly, compressor mounting, vacuum evacuation, eco-friendly R600a gas charging & aging.',
+        machineries: [
+          { name: 'Main Refrigerator Assembly Conveyor', zone: 'Main Line', type: 'robot_line', spec: 'Synchronized multi-station cabinet & door final assembly' },
+          { name: 'Automated R600a Refrigerant Charging Stations', zone: 'Charging', type: 'chamber', spec: 'Precision mass-flow eco-refrigerant dosing & sealing' },
+          { name: 'Helium Leak Detection & Pull-Down Aging Bay', zone: 'Final QC', type: 'chamber', spec: 'Micro-leak sensing, real-time cooling curve & Hi-Pot compliance' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — PU Foaming & Heavy Metal Press',
+        department: 'Cabinet Foaming & Metal Forming',
+        desc: 'High-pressure cyclopentane polyurethane insulation foaming, heavy U-shell cabinet forming & automated transfer.',
+        machineries: [
+          { name: 'High-Pressure PU Foaming Lines (Hennecke/Cannon)', zone: 'Foaming Bay', type: 'press_mold', spec: 'Cyclopentane eco-insulation automated cabinet foaming jigs' },
+          { name: 'Roll-Forming & Cabinet Bending Line', zone: 'Metal Bay', type: 'cnc', spec: 'Continuous automated U-shell outer cabinet fabrication' },
+          { name: 'Automated Overhead Buffer & Pallet Transfer', zone: 'Logistics', type: 'warehouse', spec: 'High-volume finished goods staging to dispatch' }
+        ]
+      }
+    ]
+  },
+
+  591998983: {
+    name: 'Central Packaging, EPS Foam & Export Logistics Hub',
+    shortLabel: 'Packaging & Logistics',
+    category: 'support',
+    color: '#475569',
+    height: 22,
+    verified: 'Real OSM Footprint (12,553 m² — East Logistics)',
+    subtitle: 'Automated corrugated carton & EPS protective foam production paired with centralized export warehousing & dispatch.',
+    floors: [
+      {
+        code: '1F', name: '1st Floor — ERP Warehouse Control & Export Staging',
+        department: 'Supply Chain, Export Documentation & Inventory',
+        desc: 'Barcode/ERP stock control, export container planning & global shipping dispatch.',
+        machineries: [
+          { name: 'ERP Barcode / RFID Inventory Control Hub', zone: 'WMS Office', type: 'office_lab', spec: 'Real-time finished-goods tracking across 40+ export markets' },
+          { name: 'High-Bay Pallet Storage & AGV Aisles', zone: 'Warehouse', type: 'warehouse', spec: 'Automated material sorting & staging racks' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — Corrugated Carton & EPS Foam Plant',
+        department: 'Packaging Production & Loading Docks',
+        desc: 'Multi-ply corrugated box manufacturing, steam-molded EPS cushions & high-bay container dispatch.',
+        machineries: [
+          { name: 'Automated 5-Ply Corrugator & Flexo Printers', zone: 'Carton Line', type: 'press_mold', spec: 'High-volume custom printed appliance & mobile cartons' },
+          { name: 'Automatic EPS Shape Molding Machines', zone: 'EPS Bay', type: 'press_mold', spec: 'Custom protective foam inserts for TVs, ACs & fridges' },
+          { name: 'Export Container Loading & Forklift Docks', zone: 'Dispatch', type: 'warehouse', spec: 'Electric reach-truck & high-throughput export bays' }
+        ]
+      }
+    ]
+  },
+
+  591999045: {
+    name: 'Walton Compressor Manufacturing Plant',
+    shortLabel: 'Compressor Plant',
+    category: 'heavy',
+    color: '#DC2626',
+    height: 30,
+    verified: 'Verified OSM: Walton Compressor Plant',
+    subtitle: 'Bangladesh’s pioneering hermetic compressor plant (est. 2017) with sub-micron CNC machining & automated assembly.',
+    floors: [
+      {
+        code: '2F', name: '2nd Floor — Calorimeter, Acoustic & Metrology Labs',
+        department: 'Compressor R&I & Precision Metrology',
+        desc: 'COP efficiency validation, anechoic acoustic noise chamber, life-endurance racks & sub-micron CMM metrology.',
+        machineries: [
+          { name: 'Coordinate Measuring Machines (CMM)', zone: 'Metrology', type: 'cnc', spec: 'Sub-micron 3D tolerance inspection of pistons & cylinders' },
+          { name: 'Calorimeter & Anechoic Noise Chamber', zone: 'Acoustic Lab', type: 'chamber', spec: 'COP cooling capacity & low-decibel vibration qualification' },
+          { name: '24/7 Compressor Life-Endurance Racks', zone: 'Reliability', type: 'rf_lab', spec: 'Accelerated thermal & high-load duty-cycle testing' }
+        ]
+      },
+      {
+        code: '1F', name: '1st Floor — Automated Motor Winding & Hermetic Assembly',
+        department: 'Stator/Rotor & Cleanroom Compressor Line',
+        desc: 'Automated copper motor winding, selective piston-cylinder pairing, robotic hermetic shell welding & dehydration ovens.',
+        machineries: [
+          { name: 'Automated Stator Winding & Lacing Lines', zone: 'Motor Bay', type: 'robot_line', spec: 'High-efficiency inverter BLDC & induction motor stators' },
+          { name: 'Robotic Hermetic Shell Welding Cells', zone: 'Welding', type: 'robot_line', spec: 'Gas-tight orbital seam welding & helium leak checks' },
+          { name: 'Vacuum Dehydration & Oil Charging Ovens', zone: 'Dehydration', type: 'chamber', spec: 'Moisture elimination & precision lubricant injection' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — High-Precision CNC Machining Center',
+        department: 'Crankshaft, Cylinder Block & Piston Machining',
+        desc: 'Multi-axis automated CNC machining, centerless grinding, ultrasonic de-greasing & shell deep-drawing presses.',
+        machineries: [
+          { name: '5-Axis CNC Machining Transfer Lines', zone: 'CNC Bay', type: 'cnc', spec: 'Precision boring & turning of cast-iron blocks and shafts' },
+          { name: 'Centerless & Internal Precision Grinders', zone: 'Finishing', type: 'cnc', spec: 'Mirror-finish micron tolerances for low friction & long life' },
+          { name: 'Heavy Hydraulic Deep-Drawing Presses', zone: 'Shell Press', type: 'press_mold', spec: 'High-strength steel upper/lower compressor housing forming' }
+        ]
+      }
+    ]
+  },
+
+  1333693609: {
+    name: 'Air Conditioner (AC), HVAC & Home Appliance Mega-Plant',
+    shortLabel: 'AC & Appliance Plant',
+    category: 'heavy',
+    color: '#0D9488',
+    height: 28,
+    verified: 'Real OSM Footprint (18,617 m² — North Plant)',
+    subtitle: 'Large-scale residential & commercial VRF air conditioner, heat exchanger, washing machine & kitchen appliance complex.',
+    floors: [
+      {
+        code: '2F', name: '2nd Floor — Home Appliances & Psychrometric Lab',
+        department: 'Washing Machine, Microwave & HVAC Testing',
+        desc: 'Front/top-load washing machine lines, microwave ovens & full-scale AC psychrometric performance chambers.',
+        machineries: [
+          { name: 'Psychrometric Calorimeter Wind Tunnel', zone: 'HVAC Lab', type: 'chamber', spec: 'BTU cooling/heating capacity & inverter EER/ISEER testing' },
+          { name: 'Washing Machine Assembly & Drum Balance Rigs', zone: 'Appliance Line', type: 'robot_line', spec: 'Automated wash-cycle & high-RPM spin vibration validation' }
+        ]
+      },
+      {
+        code: '1F', name: '1st Floor — AC Indoor & Outdoor Assembly Lines',
+        department: 'Split, Cassette & VRF Air Conditioner Assembly',
+        desc: 'Automated chassis assembly, inverter PCB installation, nitrogen pressure testing, vacuuming & refrigerant charging.',
+        machineries: [
+          { name: 'AC Indoor & Outdoor Final Conveyor Lines', zone: 'Assembly', type: 'robot_line', spec: 'Synchronized split & commercial VRF unit production' },
+          { name: 'Automated Vacuum & R32/R410A Charging Units', zone: 'Charging', type: 'chamber', spec: 'Closed-loop refrigerant injection & automated leak sensing' },
+          { name: 'Inline Acoustic & Inverter Run-Test Booths', zone: 'Final QC', type: 'rf_lab', spec: '100% unit noise, airflow & inverter frequency verification' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — Heat Exchanger & Copper Tube Plant',
+        department: 'Evaporator / Condenser Coil Fabrication',
+        desc: 'High-speed aluminum fin stamping, CNC copper hairpin bending, vertical expansion & automated brazing.',
+        machineries: [
+          { name: 'High-Speed Fin Stamping Presses', zone: 'Fin Bay', type: 'press_mold', spec: 'Hydrophilic louvered aluminum fin stamping at 200+ SPM' },
+          { name: 'Automated Hairpin Benders & Tube Expanders', zone: 'Coil Line', type: 'cnc', spec: 'Precision copper tube expansion & CNC bending' },
+          { name: 'Nitrogen-Shielded Tunnel Brazing Furnace', zone: 'Brazing', type: 'furnace', spec: 'Oxide-free automated copper coil brazing' }
+        ]
+      }
+    ]
+  },
+
+  1333693610: {
+    name: 'Sheet Metal, Glass Tempering & C5 Utility Control Complex',
+    shortLabel: 'Metal / Glass & C5 Utility',
+    category: 'heavy',
+    color: '#4F46E5',
+    height: 26,
+    verified: 'Real OSM Footprint + Verified OSM: C5 Control Room',
+    subtitle: 'Central steel coil processing, tempered glass door printing, powder coating & campus C5 power/utility hub.',
+    floors: [
+      {
+        code: '1F', name: '1st Floor — Tempered Glass & UV Digital Printing',
+        department: 'Appliance Aesthetic Glass Processing',
+        desc: 'Precision glass cutting, CNC edge grinding, ceramic silk-screen/UV printing & thermal tempering.',
+        machineries: [
+          { name: 'Continuous Glass Tempering Furnaces', zone: 'Glass Plant', type: 'furnace', spec: 'High-strength safety glass for refrigerator & AC panels' },
+          { name: 'Industrial UV Flatbed & Silk-Screen Printers', zone: 'Design Line', type: 'smt', spec: 'Scratch-resistant floral & metallic finish panel printing' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — Steel Slitting, Powder Coating & C5 SCADA',
+        department: 'Metal Pre-Treatment & Central Campus Utilities',
+        desc: 'Automated steel coil cut-to-length, electrostatic powder coating & central C5 captive power / compressed air control.',
+        machineries: [
+          { name: 'Automated Coil Cut-to-Length & Slitting Lines', zone: 'Steel Bay', type: 'press_mold', spec: 'High-speed PCM/VCM sheet feeding for major plants' },
+          { name: 'Electrostatic Powder Coating & Curing Ovens', zone: 'Coating', type: 'robot_line', spec: 'Anti-corrosion multi-stage chemical wash & robotic spray' },
+          { name: 'C5 Utility SCADA & Captive Power Control', zone: 'C5 Station', type: 'office_lab', spec: 'Campus gas generators, chilled water & air compression SCADA' }
+        ]
+      }
+    ]
+  },
+
+  591999046: {
+    name: 'Mold & Die Engineering + Plastic Injection Mega-Complex',
+    shortLabel: 'Mold & Die / Injection',
+    category: 'heavy',
+    color: '#D97706',
+    height: 29,
+    verified: 'Real OSM Footprint (20,321 m² — Largest South Block)',
+    subtitle: 'Backward-linkage powerhouse producing heavy precision steel molds, dies & plastic components for all Walton divisions.',
+    floors: [
+      {
+        code: '2F', name: '2nd Floor — CAD/CAM, Moldflow & 3D Prototyping',
+        department: 'Tool Design & Reverse Engineering',
+        desc: '3D mold design, plastic flow simulation, optical 3D scanning & rapid prototype validation.',
+        machineries: [
+          { name: 'Moldflow CAD/CAM Engineering Studio', zone: 'Design Lab', type: 'office_lab', spec: 'Gate optimization, cooling channel & warpage simulation' },
+          { name: '3D Blue-Light Scanners & SLA/SLS 3D Printers', zone: 'Prototyping', type: 'rf_lab', spec: 'Reverse engineering & functional rapid prototyping' }
+        ]
+      },
+      {
+        code: '1F', name: '1st Floor — Precision CNC Tool-Room & EDM Bay',
+        department: 'Mold & Die Fabrication',
+        desc: 'Hardened tool-steel machining, precision spark erosion, surface polishing & mold fitting.',
+        machineries: [
+          { name: '5-Axis High-Speed VMC / CNC Milling Centers', zone: 'CNC Bay', type: 'cnc', spec: 'Complex multi-cavity mold core & cavity milling' },
+          { name: 'Wire-Cut EDM & CNC Die-Sinking EDM', zone: 'EDM Zone', type: 'cnc', spec: 'Ultra-tight precision slots & hardened steel detailing' },
+          { name: 'Vacuum Heat-Treatment Furnace', zone: 'Hardening', type: 'furnace', spec: 'High-HRC tool steel hardening & tempering' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — Heavy Plastic Injection Molding Hall',
+        department: 'Polymer Injection Production (100T–1800T)',
+        desc: 'Robotic injection molding for TV bezels, AC louvers, refrigerator drawers, washing machine tubs & mobile housings.',
+        machineries: [
+          { name: 'High-Tonnage Injection Molding Presses (100T–1800T)', zone: 'Molding Bay A', type: 'press_mold', spec: 'KraussMaffei / Haitian servo-hydraulic presses with robotic pickers' },
+          { name: 'Precision Multi-Cavity Small-Part Injection Bay', zone: 'Molding Bay B', type: 'press_mold', spec: 'Mobile housings, gears & precision electrical enclosures' },
+          { name: 'Central Dehumidifying Resin Feed & Staging', zone: 'Material Feed', type: 'warehouse', spec: 'Automated vacuum resin drying & central hopper piping' }
+        ]
+      }
+    ]
+  },
+
+  1549092252: {
+    name: 'Walton Metal Casting Plant (Automatic Foundry)',
+    shortLabel: 'Automatic Foundry',
+    category: 'heavy',
+    color: '#EA580C',
+    height: 22,
+    verified: 'Verified OSM: Walton Metal Casting Plant (Automatic Foundry)',
+    subtitle: 'Automated iron & aluminum foundry supplying precision compressor blocks, crankshafts & industrial castings.',
+    floors: [
+      {
+        code: '1F', name: '1st Floor — Metallurgical & Sand Quality Lab',
+        department: 'Spectroscopy & Foundry Process Control',
+        desc: 'Chemical composition verification, microstructure metallography & green-sand permeability testing.',
+        machineries: [
+          { name: 'Optical Emission Spectrometer (OES)', zone: 'Metal Lab', type: 'rf_lab', spec: 'Instant multi-element alloy & carbon-equivalent analysis' },
+          { name: 'Metallographic Microscopes & Tensile Testers', zone: 'QC Lab', type: 'office_lab', spec: 'Nodularity, hardness & grain structure certification' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — Induction Furnaces & Automated Molding',
+        department: 'Melting, Pouring & Shot Blasting',
+        desc: 'High-frequency induction melting, automated green-sand high-pressure molding, cooling & shot blasting.',
+        machineries: [
+          { name: 'High-Frequency Induction Melting Furnaces', zone: 'Melt Shop', type: 'furnace', spec: 'Clean temperature-controlled grey & ductile iron melting' },
+          { name: 'Automated Green-Sand Molding & Pouring Line', zone: 'Molding Line', type: 'robot_line', spec: 'High-speed flaskless precision sand casting line' },
+          { name: 'Automated Shot Blasting & Fettling Systems', zone: 'Finishing', type: 'cnc', spec: 'Surface scale removal & casting de-burring' }
+        ]
+      }
+    ]
+  },
+
+  591999023: {
+    name: 'Walton Elevator (Lift), Electrical & Motor Plant',
+    shortLabel: 'Elevator & Electrical',
+    category: 'heavy',
+    color: '#7C3AED',
+    height: 27,
+    verified: 'Real OSM Footprint (11,871 m² — South-Central Plant)',
+    subtitle: 'Passenger & cargo elevator manufacturing, traction systems, electrical switchgear, fans & LED lighting complex.',
+    floors: [
+      {
+        code: '1F', name: '1st Floor — Elevator Control Cabinets & Electricals',
+        department: 'PLC Drives, Switchgear, Fans & LED Assembly',
+        desc: 'VVVF elevator control panels, MCB/MCCB circuit breakers, ceiling/table fans & LED lighting lines.',
+        machineries: [
+          { name: 'VVVF Elevator Control Panel Test Benches', zone: 'Controls', type: 'rf_lab', spec: 'Safety interlock, VVVF inverter & overload simulation' },
+          { name: 'High-Speed Fan Winding & LED Assembly Line', zone: 'Electrical', type: 'robot_line', spec: 'Low-noise motor winding, balancing & LED driver QC' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — Lift Cabin Fabrication & Laser Cutting',
+        department: 'Heavy Mechanical & Elevator Structural Bay',
+        desc: 'Stainless steel cabin laser cutting, CNC bending, guide rail machining & traction machine assembly.',
+        machineries: [
+          { name: 'High-Power Fiber Laser Cutting Machines', zone: 'Laser Bay', type: 'cnc', spec: 'Precision stainless & mild steel lift cabin panels' },
+          { name: 'CNC Hydraulic Press Brakes & Traction Dynos', zone: 'Fabrication', type: 'press_mold', spec: 'Structural bending & full-load elevator motor testing' }
+        ]
+      }
+    ]
+  },
+
+  591999044: {
+    name: 'Walton Computer and Mobile',
+    shortLabel: 'Walton Computer & Mobile',
+    category: 'electronics',
+    color: '#0284C7',
+    height: 36,
+    verified: 'Verified Campus Plant (12,052 m² — South Tech Complex)',
+    subtitle: 'High-tech computer & mobile manufacturing hub housing SMT/PCBA lines, Smartphone/Laptop assembly & Mobile R&I / SWQA.',
+    floors: [
+      {
+        code: '4F', name: '4th Floor — Mobile & Computer R&I / Firmware Engineering',
+        department: 'Dept. of Research & Innovation (Mobile & Computer) — HW/SW',
+        desc: 'Android BSP & BIOS bring-up, schematic & multi-layer PCB design, industrial styling & ODM engineering coordination.',
+        machineries: [
+          { name: 'High-Bandwidth Oscilloscopes & Signal Integrity Bench', zone: 'HW Debug', type: 'rf_lab', spec: 'MIPI DSI/CSI, USB-C, PMIC & power-rail signal debug' },
+          { name: 'Embedded Android / OS Build & CI/CD Lab', zone: 'SW/FW Lab', type: 'office_lab', spec: 'AOSP / MediaTek / Unisoc firmware builds & OTA validation' },
+          { name: 'Industrial Design & Mechanical CAD Suite', zone: 'ID Studio', type: 'office_lab', spec: 'Smartphone & laptop chassis ergonomics, thermal & antenna layout' }
+        ]
+      },
+      {
+        code: '3F', name: '3rd Floor — SWQA, RF & Reliability Testing Labs',
+        department: 'SWQA Team • Mobile & Computer Quality / Compliance Labs',
+        desc: 'Software Quality Assurance (SWQA), automated CTS/GTS validation, RF shield chambers, camera IQ & drop durability labs.',
+        devBadge: 'Digital Twin Developed by SWQA Team — Md. Mahfujul Karim Sheikh (ID: 70351)',
+        machineries: [
+          { name: 'RF Shield Chamber & 4G/5G Call-Box Testers', zone: 'RF Shield', type: 'rf_lab', spec: 'Cellular sensitivity, TX power, Wi-Fi/BT throughput testing' },
+          { name: 'SWQA Automated Device Farm & Camera IQ Lab', zone: 'SWQA Lab', type: 'office_lab', spec: 'Automated CTS/GTS stress suites, camera lightbox & audio IQ' },
+          { name: 'Thermal Shock, Tumble & Drop Test Chambers', zone: 'Reliability', type: 'chamber', spec: 'Environmental stress (-40°C to +85°C) & mechanical drop testing' }
+        ]
+      },
+      {
+        code: '2F', name: '2nd Floor — Laptop, Desktop & Monitor Assembly',
+        department: 'Walton Computer & Display Production',
+        desc: 'Cleanroom display bonding, laptop, desktop PC & monitor assembly lines plus burn-in aging racks.',
+        machineries: [
+          { name: 'Class-1000 Display Bonding Cleanroom Line', zone: 'Optics Bay', type: 'smt', spec: 'Dust-free LCM backlight & laptop/monitor panel integration' },
+          { name: 'Laptop, Desktop & Monitor Assembly Conveyor', zone: 'Computer Line', type: 'robot_line', spec: 'Automated mainboard, thermal module & BIOS flashing stations' },
+          { name: 'Burn-In Aging & Display Colorimetry Wall', zone: 'Aging QA', type: 'chamber', spec: 'Automated stress load, display calibration & thermal aging racks' }
+        ]
+      },
+      {
+        code: '1F', name: '1st Floor — Smartphone & Feature Phone Assembly',
+        department: 'Mobile Assembly & Packaging Lines',
+        desc: 'ESD-safe smartphone assembly lines, camera/fingerprint calibration, automated functional testing (AFT) & gift-box packing.',
+        machineries: [
+          { name: 'Smartphone ESD Assembly & Robotics Line', zone: 'Assembly', type: 'robot_line', spec: 'Precision screw-driving robots, display bonding & ultrasonic seal' },
+          { name: 'Automated MMI / AFT Multi-Station Test Jigs', zone: 'Line QA', type: 'rf_lab', spec: 'Touch, audio, sensor, charging & IMEI serialization checks' },
+          { name: 'Automated Gift-Box Packaging & Weigh Check', zone: 'Packing', type: 'warehouse', spec: 'Laser IMEI verification & export carton sealing' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — High-Speed SMT & PCBA Lines',
+        department: 'Surface Mount Technology (PCB Assembly)',
+        desc: 'Automated motherboard manufacturing for mobile phones, laptops, desktops & accessories with 0201 micro-component precision.',
+        machineries: [
+          { name: 'High-Speed SMT Pick-and-Place Lines (0201)', zone: 'SMT Cleanroom', type: 'smt', spec: 'High-CPH automated IC, BGA, resistor & capacitor placement' },
+          { name: '3D SPI & 3D AOI Optical Inspection Line', zone: 'Optics QA', type: 'smt', spec: 'Sub-micron solder paste & post-reflow optical defect detection' },
+          { name: '10-Zone Reflow Oven & X-Ray BGA Scanner', zone: 'Reflow/X-Ray', type: 'chamber', spec: 'Lead-free thermal profiling & hidden BGA solder joint X-ray' },
+          { name: 'Flying Probe & ICT In-Circuit Testers', zone: 'Electrical QC', type: 'rf_lab', spec: 'Automated short/open & component value verification' }
+        ]
+      }
+    ]
+  },
+
+  1333693631: {
+    name: 'NUSDAT-UTS Accredited Labs & Walton Medical Center Zone',
+    shortLabel: 'NUSDAT-UTS & Medical',
+    category: 'testing',
+    color: '#059669',
+    height: 24,
+    verified: 'Verified OSM: Walton Medical Center + ISO 17025 Hub',
+    subtitle: 'Bangladesh’s first ISO/IEC 17025 accredited testing laboratories (NUSDAT-UTS) alongside 24/7 campus medical services.',
+    floors: [
+      {
+        code: '2F', name: '2nd Floor — CB Safety & Calibration Laboratories',
+        department: 'NUSDAT-UTS IEC 60335 Electrical Safety Lab',
+        desc: 'International CB-scheme product safety testing, glow-wire/flammability checks & instrument calibration.',
+        machineries: [
+          { name: 'IEC 60335 Hi-Pot, Leakage & Earth-Bond Analyzers', zone: 'CB Safety', type: 'rf_lab', spec: 'Global CE/UL/CB export safety certification testing' },
+          { name: 'Glow-Wire & Needle-Flame Flammability Chamber', zone: 'Material Lab', type: 'chamber', spec: 'Polymer fire-retardancy compliance testing' }
+        ]
+      },
+      {
+        code: '1F', name: '1st Floor — ISO 17025 Appliance Performance Labs',
+        department: 'NUSDAT-UTS Performance Verification',
+        desc: 'Independent accredited testing chambers for Refrigerator, Air Conditioner & Washing Machine efficiency.',
+        machineries: [
+          { name: 'ISO 17025 Environmental Climate Chambers', zone: 'Perf Lab', type: 'chamber', spec: 'Precision temperature/humidity controlled energy rating tests' },
+          { name: 'Precision Multi-Channel Power Analyzers', zone: 'Metrology', type: 'rf_lab', spec: 'Certified power consumption & standby wattage logging' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — Walton Medical Center',
+        department: '24/7 Campus Healthcare & Emergency Clinic',
+        desc: 'On-site doctors, emergency trauma care, occupational health screening & ambulance dispatch.',
+        machineries: [
+          { name: 'Emergency Care, ECG & Diagnostic Clinic', zone: 'Medical Center', type: 'office_lab', spec: '24/7 employee health & industrial safety medical response' }
+        ]
+      }
+    ]
+  },
+
+  646700405: {
+    name: 'Walton HQ Corporate Administration & Display Center',
+    shortLabel: 'Corporate HQ & Gate',
+    category: 'support',
+    color: '#1D4ED8',
+    height: 28,
+    verified: 'Verified OSM: Walton Hi-Tech Industries Ltd.',
+    subtitle: 'Executive reception along the Chandra Highway corridor, flagship product gallery & OEM/ODM partner conference suites.',
+    floors: [
+      {
+        code: '2F', name: '2nd Floor — Executive Offices & Partner Suites',
+        department: 'Factory Operations, International Export & ODM',
+        desc: 'Senior management suites, international ODM/OEM delegation conference rooms & strategic operations.',
+        machineries: [
+          { name: 'Global Partner Executive Briefing Suite', zone: 'Executive', type: 'office_lab', spec: 'Direct video & boardroom sessions with overseas OEM/ODM teams' }
+        ]
+      },
+      {
+        code: '1F', name: '1st Floor — HR, Admin & Campus Security Command',
+        department: 'Campus Administration & CCTV Control',
+        desc: 'Central access control, campus-wide CCTV monitoring, HR operations & visitor badge management.',
+        machineries: [
+          { name: 'Central Campus Security & CCTV Command Wall', zone: 'Security', type: 'office_lab', spec: '24/7 perimeter monitoring & digital gate management' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — Main Reception & Product Gallery',
+        department: 'Flagship Display Center',
+        desc: 'Live showcase of Walton smartphones, laptops, smart TVs, AI inverters, compressors & home appliances.',
+        machineries: [
+          { name: 'Interactive Flagship Product Showcase', zone: 'Showroom', type: 'office_lab', spec: 'Live demo zones for visiting buyers, auditors & VIPs' }
+        ]
+      }
+    ]
+  },
+
+  1331347106: {
+    name: 'Walton Micro-Tech Building No. 2',
+    shortLabel: 'Micro-Tech Bldg 2',
+    category: 'electronics',
+    color: '#0EA5E9',
+    height: 20,
+    verified: 'Verified OSM: Walton micro Tech 2 No building',
+    subtitle: 'East highway-side electronics auxiliary unit supporting Micro-Tech / Digi-Tech sub-assemblies & staging.',
+    floors: [
+      {
+        code: '1F', name: '1st Floor — Electronics QA & Sub-Assembly Support',
+        department: 'Micro-Tech Component Verification',
+        desc: 'Incoming component inspection (IQC), electronic sub-assembly kitting & technical support.',
+        machineries: [
+          { name: 'IQC Electrical & Optical Inspection Benches', zone: 'IQC Lab', type: 'rf_lab', spec: 'Incoming IC, display, battery & accessory lot verification' }
+        ]
+      },
+      {
+        code: 'GF', name: 'Ground Floor — ESD Staging & Dispatch',
+        department: 'Electronics Material Handling',
+        desc: 'ESD-controlled component receiving, kitting & shuttle link to the main Micro-Tech/Digi-Tech plant.',
+        machineries: [
+          { name: 'ESD Climate-Controlled Storage Racks', zone: 'ESD Store', type: 'warehouse', spec: 'Humidity-controlled MSL component preservation' }
+        ]
+      }
+    ]
+  }
+};
+
+// Intelligent Campus Support Categorization for the remaining 57 real OSM buildings so ZERO buildings feel unlabeled
+const AUX_ARCHETYPES = [
+  { label: 'Raw Material & Component Warehouse', dept: 'Supply Chain & Staging', type: 'warehouse', mach: 'Pallet Racking & Electric Forklift Bay', spec: 'Buffered raw coils, polymers & sub-assemblies' },
+  { label: 'Utility Substation & Air Compressor Shed', dept: 'Campus Utilities & Power', type: 'chamber', mach: 'Industrial Transformer & Compressed Air Unit', spec: 'Plant-level power distribution & pneumatic lines' },
+  { label: 'Engineering Maintenance & Fabrication Workshop', dept: 'Plant Maintenance', type: 'cnc', mach: 'Lathe, Welding & Spare-Parts CNC Bench', spec: 'Preventive mechanical & electrical maintenance' },
+  { label: 'Campus Staff Dining, Amenities & Service Block', dept: 'Campus Operations', type: 'office_lab', mach: 'Employee Welfare & Operations Desk', spec: 'Shift dining, locker & staff support facility' },
+  { label: 'Security Gatehouse & Dispatch Weighbridge', dept: 'Logistics & Security', type: 'warehouse', mach: 'Digital Weighbridge & Gate Access Terminal', spec: 'Inbound/outbound truck & material verification' }
+];
+
+const STORAGE_KEY = 'walton_hq_3d_custom_profiles_v4';
+let profiles = loadProfiles();
+let map;
+let orbitActive = true;
+let isFlying = false;
+let currentMode = 'satellite';
+let currentCategory = 'all';
+let selectedBuildingId = null;
+let selectedFloorIdx = 0;
+let routeProgress = 1;
+let flyTimeouts = [];
+let tourTimeouts = [];
+let isRecording = false;
+let mediaRecorder = null;
+let recordedChunks = [];
+let markersAdded = false;
+
+function loadProfiles() {
+  const base = JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      Object.keys(parsed).forEach(k => { base[k] = parsed[k]; });
+    }
+  } catch (e) {}
+  return base;
+}
+
+function getProfileForBuilding(b) {
+  if (profiles[b.id]) return profiles[b.id];
+  const arch = AUX_ARCHETYPES[Math.abs(b.id) % AUX_ARCHETYPES.length];
+  return {
+    name: b.osmName || `${arch.label} (${b.zone} Zone)`,
+    shortLabel: b.osmName || `${arch.label.split(' ')[0]} Unit`,
+    category: 'support',
+    color: b.zone === 'North' ? '#64748B' : (b.zone === 'South' ? '#6B7280' : '#475569'),
+    height: Math.max(9, Math.min(18, Math.round(Math.sqrt(b.area) * 0.45))),
+    verified: `Real OSM Structure (${b.area.toLocaleString()} m²)`,
+    subtitle: `Support facility inside Walton ${b.zone} Campus. Click "Open 3D Interior" to visualize or "Customize" to label exact internal details.`,
+    floors: [
+      {
+        code: 'GF',
+        name: `Ground Floor — ${arch.label}`,
+        department: arch.dept,
+        desc: `Mapped ${b.zone} Campus support block (${b.area.toLocaleString()} m²). Customize anytime with exact internal Walton room/machine data.`,
+        machineries: [
+          { name: arch.mach, zone: b.zone + ' Zone', type: arch.type, spec: arch.spec }
+        ]
+      }
+    ]
+  };
+}
+
+function buildGeoJsonFeatures() {
+  return {
+    type: 'FeatureCollection',
+    features: REAL_CAMPUS.buildings.map(b => {
+      const p = getProfileForBuilding(b);
+      return {
+        type: 'Feature',
+        id: b.id,
+        properties: {
+          id: b.id,
+          name: p.name,
+          shortLabel: p.shortLabel,
+          zone: b.zone,
+          area: b.area,
+          category: p.category,
+          color: p.color,
+          height: p.height,
+          isMajor: DEFAULT_PROFILES[b.id] ? 1 : 0
+        },
+        geometry: { type: 'Polygon', coordinates: [b.coords] }
+      };
+    })
+  };
+}
+
+function setStageText(txt) {
+  document.getElementById('stage-text').textContent = txt;
+}
+
+let introTimer = null;
+let introFxAnimId = null;
+let introDismissed = false;
+
+function startIntroMotionFX(isPreviewShot = false) {
+  const canvas = document.getElementById('intro-fx-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resizeFx() {
+    const w = window.innerWidth || 1440;
+    const h = window.innerHeight || 820;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeFx();
+
+  // Seed 110 orbital energy & circuit particles (Walton Blue, Cyan & Red)
+  const palette = ['#3B5BFF', '#60A5FA', '#38BDF8', '#E01A27', '#93C5FD'];
+  const particles = [];
+  for (let i = 0; i < 110; i++) {
+    const ang = (i / 110) * Math.PI * 2 + (i % 7) * 0.13;
+    const dist = 240 + (i * 37 % 560);
+    particles.push({
+      ang,
+      baseDist: dist,
+      speed: (i % 2 === 0 ? 1 : -1) * (0.22 + (i % 5) * 0.08),
+      size: 1.4 + (i % 4) * 0.75,
+      col: palette[i % palette.length],
+      phase: (i * 0.43) % (Math.PI * 2)
+    });
+  }
+
+  // Geometric 45-degree PCB circuit traces radiating outward from center
+  const circuits = [];
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const len1 = 150 + (i % 3) * 45;
+    const len2 = 120 + (i % 4) * 55;
+    const bend = (i % 2 === 0 ? 1 : -1) * 0.35;
+    circuits.push({ a, len1, len2, bend, col: i % 4 === 0 ? '#E01A27' : '#3B82F6', speed: 0.45 + (i % 3) * 0.15 });
+  }
+
+  const taglines = [
+    'Smart Manufacturing \u2022 Research & Innovation',
+    'AI, Mobile, Computer & High-Tech Engineering',
+    'South Asia\u2019s Premier Smart Industrial Campus'
+  ];
+  const statuses = [
+    'Acquiring Satellite Telemetry (24.0413\u00B0N, 90.2364\u00B0E)...',
+    'Extruding 69 Real Campus Structures & Floors...',
+    'Calibrating 3D Machinery Cutaway Engine...',
+    'Launching Walton HQ 3D Digital Twin...'
+  ];
+
+  const startTime = performance.now();
+  const DURATION = 6.3;
+
+  function drawFrame(now) {
+    if (introDismissed) return;
+    const t = isPreviewShot ? 4.35 : (now - startTime) / 1000;
+    const w = window.innerWidth || 1440;
+    const h = window.innerHeight || 820;
+    const cx = w * 0.5;
+    const cy = h * 0.45;
+
+    // 1. Deep Aerospace Radial Gradient
+    const bg = ctx.createRadialGradient(cx, cy, 30, cx, cy, Math.max(w, h) * 0.72);
+    bg.addColorStop(0, '#13265A');
+    bg.addColorStop(0.45, '#081330');
+    bg.addColorStop(1, '#020612');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Subtle Perspective Digital Floor Grid
+    ctx.save();
+    ctx.strokeStyle = 'rgba(59, 130, 246, 0.11)';
+    ctx.lineWidth = 1;
+    const horizon = h * 0.56;
+    for (let gx = -12; gx <= 12; gx++) {
+      ctx.beginPath();
+      ctx.moveTo(cx + gx * 36, horizon);
+      ctx.lineTo(cx + gx * 190, h + 40);
+      ctx.stroke();
+    }
+    const scrollOff = (t * 28) % 36;
+    for (let gy = 0; gy < 12; gy++) {
+      const y = horizon + Math.pow((gy * 36 + scrollOff) / 420, 1.8) * (h - horizon + 60);
+      if (y > horizon && y < h) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // 3. Radiating Animated PCB / Digital Circuit Traces with Traveling Signal Pulses
+    const circuitAlpha = Math.min(1, Math.max(0, (t - 0.6) / 1.2));
+    if (circuitAlpha > 0) {
+      ctx.save();
+      for (const c of circuits) {
+        const x1 = cx + Math.cos(c.a) * 115;
+        const y1 = cy + Math.sin(c.a) * 115;
+        const x2 = cx + Math.cos(c.a) * (115 + c.len1);
+        const y2 = cy + Math.sin(c.a) * (115 + c.len1);
+        const x3 = x2 + Math.cos(c.a + c.bend) * c.len2;
+        const y3 = y2 + Math.sin(c.a + c.bend) * c.len2;
+
+        ctx.strokeStyle = c.col === '#E01A27' ? `rgba(224,26,39,${0.22 * circuitAlpha})` : `rgba(96,165,250,${0.18 * circuitAlpha})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3);
+        ctx.stroke();
+
+        // Circuit node dot at end
+        ctx.fillStyle = c.col;
+        ctx.globalAlpha = 0.55 * circuitAlpha;
+        ctx.beginPath();
+        ctx.arc(x3, y3, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing data pulse racing along circuit trace
+        const p = (t * c.speed + c.a) % 1;
+        let px, py;
+        if (p < 0.55) {
+          const f = p / 0.55;
+          px = x1 + (x2 - x1) * f; py = y1 + (y2 - y1) * f;
+        } else {
+          const f = (p - 0.55) / 0.45;
+          px = x2 + (x3 - x2) * f; py = y2 + (y3 - y2) * f;
+        }
+        ctx.globalAlpha = 0.9 * circuitAlpha;
+        ctx.fillStyle = c.col === '#E01A27' ? '#FCA5A5' : '#7DD3FC';
+        ctx.beginPath();
+        ctx.arc(px, py, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 4. Counter-Rotating Holographic Aerospace Aperture Rings around Center
+    ctx.save();
+    ctx.translate(cx, cy);
+    const ringScale = Math.min(1, 0.55 + t * 0.42);
+    // Outer Blue Precision Ring
+    ctx.save();
+    ctx.rotate(t * 0.25);
+    ctx.strokeStyle = 'rgba(96, 165, 250, 0.34)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([28, 14, 6, 14]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 268 * ringScale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Inner Walton Red Arc Ring
+    ctx.save();
+    ctx.rotate(-t * 0.42);
+    ctx.strokeStyle = 'rgba(224, 26, 39, 0.42)';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([55, 38]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 212 * ringScale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Fine Outer Telemetry Ring
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 338 * ringScale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 5. Act 1 Dual Brand Light-Beam Collision & Shockwave Flare (0.0s -> 1.8s)
+    if (t < 1.9) {
+      const p = Math.min(1, t / 0.95);
+      const lx = cx * p;
+      const rx = w - (w - cx) * p;
+      ctx.save();
+      const gL = ctx.createLinearGradient(lx - 180, cy, lx + 20, cy);
+      gL.addColorStop(0, 'rgba(59,91,255,0)');
+      gL.addColorStop(1, 'rgba(96,165,250,0.95)');
+      ctx.strokeStyle = gL; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(lx - 180, cy); ctx.lineTo(lx, cy); ctx.stroke();
+
+      const gR = ctx.createLinearGradient(rx + 180, cy, rx - 20, cy);
+      gR.addColorStop(0, 'rgba(224,26,39,0)');
+      gR.addColorStop(1, 'rgba(248,113,113,0.95)');
+      ctx.strokeStyle = gR; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(rx + 180, cy); ctx.lineTo(rx, cy); ctx.stroke();
+
+      // Shockwave Ring on Collision (t > 0.9s)
+      if (t > 0.88) {
+        const sp = (t - 0.88) / 1.0;
+        const rad = 20 + sp * 460;
+        const op = Math.max(0, 1 - sp);
+        ctx.strokeStyle = `rgba(147,197,253,${op * 0.75})`;
+        ctx.lineWidth = 3 * op + 0.5;
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+
+        const flare = ctx.createRadialGradient(cx, cy, 4, cx, cy, 180 * (1 - sp * 0.4));
+        flare.addColorStop(0, `rgba(255,255,255,${op * 0.75})`);
+        flare.addColorStop(0.4, `rgba(59,91,255,${op * 0.45})`);
+        flare.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = flare;
+        ctx.beginPath(); ctx.arc(cx, cy, 200, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 6. Converging -> Orbiting -> Warp-Burst Constellation Particles
+    const pts = [];
+    for (const pt of particles) {
+      let r;
+      if (t < 1.2) {
+        // Converge smoothly inward
+        const f = 1 - Math.pow(1 - t / 1.2, 3);
+        r = pt.baseDist * (1.45 - 0.52 * f);
+      } else if (t > 5.45) {
+        // Warp speed outward burst on exit!
+        const wf = (t - 5.45) / 0.9;
+        r = pt.baseDist * (0.93 + wf * wf * 2.4);
+      } else {
+        r = pt.baseDist * (0.93 + Math.sin(t * 1.4 + pt.phase) * 0.06);
+      }
+      const a = pt.ang + t * pt.speed;
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r * 0.68;
+      pts.push({ x, y, col: pt.col, size: pt.size });
+
+      ctx.fillStyle = pt.col;
+      ctx.globalAlpha = 0.82;
+      ctx.beginPath();
+      ctx.arc(x, y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Subtle constellation links between nearby particles
+    ctx.lineWidth = 0.75;
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < Math.min(i + 8, pts.length); j++) {
+        const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+        if (d < 105) {
+          ctx.strokeStyle = `rgba(147,197,253,${(1 - d / 105) * 0.22})`;
+          ctx.beginPath();
+          ctx.moveTo(pts[i].x, pts[i].y);
+          ctx.lineTo(pts[j].x, pts[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // 7. Live KPI Count-Up & Dynamic Tagline / Status Updates
+    const kpiP = Math.min(1, Math.max(0, (t - 2.45) / 1.9));
+    const eased = 1 - Math.pow(1 - kpiP, 3);
+    const sqftEl = document.getElementById('kpi-sqft');
+    const bldgEl = document.getElementById('kpi-bldgs');
+    const unitEl = document.getElementById('kpi-units');
+    if (sqftEl) sqftEl.innerHTML = `${(eased * 9.6).toFixed(1)}<span>M+</span>`;
+    if (bldgEl) bldgEl.textContent = `${Math.round(eased * 69)}`;
+    if (unitEl) unitEl.textContent = `${Math.round(eased * 12)}`;
+
+    const pct = Math.min(100, Math.round(Math.max(0, (t - 2.4) / 3.5) * 100));
+    const pctEl = document.getElementById('intro-pct');
+    if (pctEl) pctEl.textContent = `${pct}%`;
+
+    const stEl = document.getElementById('intro-status');
+    if (stEl) {
+      const si = Math.min(statuses.length - 1, Math.floor((t / DURATION) * statuses.length));
+      stEl.textContent = statuses[si];
+    }
+
+    const tagEl = document.getElementById('intro-tagline');
+    if (tagEl) {
+      const ti = t < 3.4 ? 0 : (t < 4.9 ? 1 : 2);
+      if (tagEl.textContent !== taglines[ti]) tagEl.textContent = taglines[ti];
+    }
+
+    if (!isPreviewShot && !introDismissed) {
+      introFxAnimId = requestAnimationFrame(drawFrame);
+    }
+  }
+
+  if (isPreviewShot) {
+    drawFrame(performance.now());
+  } else {
+    introFxAnimId = requestAnimationFrame(drawFrame);
+  }
+}
+
+function dismissIntro(triggerFly = true) {
+  if (introDismissed) return;
+  introDismissed = true;
+  if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+  if (introFxAnimId) { cancelAnimationFrame(introFxAnimId); introFxAnimId = null; }
+  const el = document.getElementById('brand-intro');
+  if (el) {
+    el.classList.add('fade-out');
+    setTimeout(() => el.classList.add('hidden'), 1000);
+  }
+  if (triggerFly && map && map.loaded()) {
+    startFlyIn();
+  }
+}
+
+function initMap() {
+  const params = new URLSearchParams(window.location.search);
+  const isInstant = params.get('instant') === '1';
+  const showIntroOnly = params.get('showintro') === '1';
+
+  if (isInstant && !showIntroOnly) {
+    introDismissed = true;
+    const el = document.getElementById('brand-intro');
+    if (el) el.classList.add('hidden');
+  } else if (showIntroOnly) {
+    startIntroMotionFX(true);
+  } else {
+    startIntroMotionFX(false);
+    introTimer = setTimeout(() => dismissIntro(true), 6300);
+  }
+
+  map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://tiles.openfreemap.org/styles/liberty',
+    center: isInstant ? [90.2362, 24.0394] : [90.34, 23.89],
+    zoom: isInstant ? 15.6 : 7.4,
+    pitch: isInstant ? 60 : 22,
+    bearing: isInstant ? -24 : -12,
+    antialias: true,
+    preserveDrawingBuffer: true
+  });
+
+  map.on('move', () => {
+    document.getElementById('stat-cam').textContent = `${Math.round(map.getPitch())}°`;
+  });
+
+  ['mousedown', 'touchstart', 'wheel'].forEach(ev => {
+    map.on(ev, () => {
+      if (orbitActive && !isFlying) {
+        orbitActive = false;
+        updateOrbitBtn();
+      }
+    });
+  });
+
+  map.on('style.load', () => {
+    addCampusLayers();
+    applyModeStyling(currentMode);
+    addBuildingBadges();
+    if (isInstant) {
+      orbitActive = false;
+      updateOrbitBtn();
+      routeProgress = 1;
+      updateRouteGeometry(1);
+      const sel = params.get('select');
+      const openInt = params.get('interior');
+      const floorParam = params.get('floor');
+      const openDev = params.get('devcard') === '1';
+      if (openInt === 'mobile') {
+        selectBuilding(591999044, false);
+        if (floorParam !== null) selectFloor(parseInt(floorParam, 10) || 0);
+        openInterior3D(params.get('view') || 'exploded');
+      } else if (openInt === 'hq') {
+        selectBuilding(1333693611, false);
+        openInterior3D(params.get('view') || 'exploded');
+      } else if (openInt === 'compressor') {
+        selectBuilding(591999045, false);
+        openInterior3D(params.get('view') || 'exploded');
+      } else if (sel === 'mobile') {
+        selectBuilding(591999044, false);
+        if (floorParam !== null) selectFloor(parseInt(floorParam, 10) || 0);
+      } else if (sel === 'hq') {
+        selectBuilding(1333693611, false);
+      }
+      if (openDev) openDevModal();
+    }
+  });
+
+  map.on('load', () => {
+    if (!isInstant) {
+      startAnimationLoop();
+      if (introDismissed) startFlyIn();
+    }
+  });
+
+  renderBuildingList();
+}
+
+function addCampusLayers() {
+  if (!map.getSource('esri-satellite')) {
+    map.addSource('esri-satellite', {
+      type: 'raster',
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      tileSize: 256,
+      attribution: 'Satellite &copy; Esri | Campus Geometry &copy; OpenStreetMap'
+    });
+  }
+  const layers = map.getStyle().layers || [];
+  let beforeId;
+  for (const l of layers) {
+    if (l.type === 'symbol' || (l.id && (l.id.includes('road') || l.id.includes('highway')))) {
+      beforeId = l.id; break;
+    }
+  }
+  if (!map.getLayer('satellite-layer')) {
+    map.addLayer({
+      id: 'satellite-layer',
+      type: 'raster',
+      source: 'esri-satellite',
+      paint: { 'raster-opacity': 1, 'raster-contrast': 0.08, 'raster-saturation': 0.08 }
+    }, beforeId);
+  }
+  try {
+    if (map.getLayer('building-3d')) map.setPaintProperty('building-3d', 'fill-extrusion-opacity', 0.22);
+  } catch (e) {}
+
+  if (!map.getSource('walton-boundaries')) {
+    map.addSource('walton-boundaries', {
+      type: 'geojson',
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          { type: 'Feature', properties: { zone: 'North HQ' }, geometry: { type: 'Polygon', coordinates: [REAL_CAMPUS.northBoundary] } },
+          { type: 'Feature', properties: { zone: 'South Complex' }, geometry: { type: 'Polygon', coordinates: [REAL_CAMPUS.southBoundary] } }
+        ]
+      }
+    });
+    map.addLayer({ id: 'campus-bound-fill', type: 'fill', source: 'walton-boundaries', paint: { 'fill-color': '#253289', 'fill-opacity': 0.09 } });
+    map.addLayer({ id: 'campus-bound-glow', type: 'line', source: 'walton-boundaries', paint: { 'line-color': '#60A5FA', 'line-width': 6, 'line-blur': 6, 'line-opacity': 0.65 } });
+    map.addLayer({ id: 'campus-bound-line', type: 'line', source: 'walton-boundaries', paint: { 'line-color': '#FFFFFF', 'line-width': 1.8, 'line-dasharray': [3, 2], 'line-opacity': 0.9 } });
+  }
+
+  if (!map.getSource('hq-route')) {
+    map.addSource('hq-route', {
+      type: 'geojson',
+      data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [ROUTE_COORDS[0], ROUTE_COORDS[0]] } }
+    });
+    map.addLayer({ id: 'route-glow', type: 'line', source: 'hq-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E01A27', 'line-width': 8, 'line-blur': 7, 'line-opacity': 0.58 } });
+    map.addLayer({ id: 'route-core', type: 'line', source: 'hq-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 2.2, 'line-opacity': 0.9 } });
+  }
+
+  if (!map.getSource('walton-buildings')) {
+    map.addSource('walton-buildings', { type: 'geojson', data: buildGeoJsonFeatures() });
+
+    map.addLayer({
+      id: 'walton-buildings-3d',
+      type: 'fill-extrusion',
+      source: 'walton-buildings',
+      paint: {
+        'fill-extrusion-color': ['case', ['==', ['get', 'id'], -1], '#3B82F6', ['get', 'color']],
+        'fill-extrusion-height': ['get', 'height'],
+        'fill-extrusion-base': 0,
+        'fill-extrusion-opacity': 0.78,
+        'fill-extrusion-vertical-gradient': true
+      }
+    });
+
+    // Active 3D Floor Slice Highlight right on the outdoor 3D building!
+    map.addLayer({
+      id: 'walton-floor-slice',
+      type: 'fill-extrusion',
+      source: 'walton-buildings',
+      filter: ['==', ['get', 'id'], -1],
+      paint: {
+        'fill-extrusion-color': '#FACC15',
+        'fill-extrusion-base': 0,
+        'fill-extrusion-height': 8,
+        'fill-extrusion-opacity': 0.96
+      }
+    });
+
+    map.addLayer({
+      id: 'walton-selected-outline',
+      type: 'line',
+      source: 'walton-buildings',
+      filter: ['==', ['get', 'id'], -1],
+      paint: { 'line-color': '#FACC15', 'line-width': 3.5, 'line-opacity': 1 }
+    });
+
+    const tooltip = document.getElementById('map-tooltip');
+    map.on('mousemove', 'walton-buildings-3d', (e) => {
+      map.getCanvas().style.cursor = 'pointer';
+      if (!e.features || !e.features.length) return;
+      const bId = Number(e.features[0].properties.id);
+      const b = REAL_CAMPUS.buildings.find(x => x.id === bId);
+      if (!b) return;
+      const p = getProfileForBuilding(b);
+      const totalMach = p.floors.reduce((a, f) => a + (f.machineries ? f.machineries.length : 0), 0);
+      document.getElementById('mt-title').textContent = p.name;
+      document.getElementById('mt-meta').textContent = `${b.zone} Campus • ${b.area.toLocaleString()} m² • ${p.floors.length} Floors • ${totalMach} Machinery Systems`;
+      document.getElementById('mt-desc').textContent = p.floors.map(f => `${f.code}: ${f.department}`).slice(0, 3).join(' | ');
+      tooltip.style.display = 'block';
+      tooltip.style.left = Math.min(window.innerWidth - 300, e.originalEvent.clientX + 16) + 'px';
+      tooltip.style.top = Math.min(window.innerHeight - 140, e.originalEvent.clientY + 14) + 'px';
+    });
+    map.on('mouseleave', 'walton-buildings-3d', () => {
+      map.getCanvas().style.cursor = '';
+      tooltip.style.display = 'none';
+    });
+    map.on('click', 'walton-buildings-3d', (e) => {
+      if (e.features && e.features.length > 0) {
+        selectBuilding(Number(e.features[0].properties.id), true);
+      }
+    });
+    map.on('dblclick', 'walton-buildings-3d', (e) => {
+      e.preventDefault();
+      if (e.features && e.features.length > 0) {
+        selectBuilding(Number(e.features[0].properties.id), false);
+        openInterior3D('exploded');
+      }
+    });
+  }
+}
+
+function updateOutdoorFloorSlice() {
+  if (!map || !map.getLayer('walton-floor-slice')) return;
+  const sel = selectedBuildingId || -1;
+  map.setFilter('walton-selected-outline', ['==', ['get', 'id'], sel]);
+  if (sel === -1) {
+    map.setFilter('walton-floor-slice', ['==', ['get', 'id'], -1]);
+    map.setPaintProperty('walton-buildings-3d', 'fill-extrusion-color', ['get', 'color']);
+    return;
+  }
+  const b = REAL_CAMPUS.buildings.find(x => x.id === sel);
+  if (!b) return;
+  const p = getProfileForBuilding(b);
+  const numFloors = Math.max(1, p.floors.length);
+  // floors array is ordered top-to-bottom (e.g. 4F at idx 0, GF at last idx)
+  const floorFromBottom = (numFloors - 1) - selectedFloorIdx;
+  const bandH = p.height / numFloors;
+  const baseH = Math.max(0, floorFromBottom * bandH);
+  const topH = baseH + bandH + 0.8;
+
+  map.setPaintProperty('walton-buildings-3d', 'fill-extrusion-color', [
+    'case', ['==', ['get', 'id'], sel], '#1E3A8A', ['get', 'color']
+  ]);
+  map.setFilter('walton-floor-slice', ['==', ['get', 'id'], sel]);
+  map.setPaintProperty('walton-floor-slice', 'fill-extrusion-base', baseH);
+  map.setPaintProperty('walton-floor-slice', 'fill-extrusion-height', topH);
+}
+
+function addBuildingBadges() {
+  if (markersAdded) return;
+  markersAdded = true;
+  REAL_CAMPUS.buildings.forEach(b => {
+    if (!DEFAULT_PROFILES[b.id]) return;
+    const p = getProfileForBuilding(b);
+    const el = document.createElement('div');
+    el.className = 'bldg-pin';
+    el.innerHTML = `
+      <div class="bldg-pin-chip" style="border-color:${p.color};">
+        <span class="bldg-pin-dot" style="background:${p.color};"></span>
+        <span>${p.shortLabel}</span>
+      </div>
+      <div class="bldg-pin-stem"></div>
+    `;
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      selectBuilding(b.id, true);
+    });
+    el.addEventListener('dblclick', (ev) => {
+      ev.stopPropagation();
+      selectBuilding(b.id, false);
+      openInterior3D('exploded');
+    });
+    new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(b.center).addTo(map);
+  });
+}
+
+function selectBuilding(bId, fly = true) {
+  const b = REAL_CAMPUS.buildings.find(x => x.id === bId);
+  if (!b) return;
+  selectedBuildingId = bId;
+  selectedFloorIdx = 0;
+  stopTour();
+  updateOutdoorFloorSlice();
+  renderBuildingList();
+  renderInspector(b);
+
+  const p = getProfileForBuilding(b);
+  setStageText(`Inspecting: ${p.shortLabel} — Click "Open 3D Building Interior" to see inside!`);
+
+  if (fly && map) {
+    isFlying = true;
+    orbitActive = false;
+    updateOrbitBtn();
+    map.flyTo({
+      center: b.center,
+      zoom: b.area > 8000 ? 16.9 : 17.6,
+      pitch: 64,
+      bearing: map.getBearing() + 18,
+      duration: 1700,
+      essential: true
+    });
+    setTimeout(() => { isFlying = false; }, 1800);
+  }
+}
+
+function renderInspector(b) {
+  const p = getProfileForBuilding(b);
+  document.getElementById('inspector').classList.remove('closed');
+  document.getElementById('edit-panel').style.display = 'none';
+
+  const isVerified = p.verified && p.verified.toLowerCase().includes('verified');
+  const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${b.center[1].toFixed(5)},${b.center[0].toFixed(5)}`;
+  document.getElementById('insp-badges').innerHTML = `
+    <span class="pill-tag">${b.zone} Campus</span>
+    <span class="pill-tag ${isVerified ? 'verified' : 'ref'}">${p.verified}</span>
+    <a class="insp-gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" title="Open exact coordinates of ${p.shortLabel} in Google Maps">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7Z" fill="#E01A27" stroke="#FCA5A5" stroke-width="1.5"/><circle cx="12" cy="9" r="2.5" fill="#FFFFFF"/></svg>
+      <span>Google Maps &nearr;</span>
+    </a>
+  `;
+  document.getElementById('insp-title').textContent = p.name;
+  document.getElementById('insp-sub').textContent = p.subtitle;
+
+  const sqft = Math.round(b.area * 10.7639);
+  document.getElementById('insp-area').textContent = `${b.area.toLocaleString()} m²`;
+  document.getElementById('insp-levels').textContent = `${p.floors.length} Floors`;
+  const totalMach = p.floors.reduce((acc, f) => acc + (f.machineries ? f.machineries.length : 0), 0);
+  document.getElementById('insp-mach-count').textContent = `${totalMach} Systems`;
+
+  document.getElementById('floor-stack').innerHTML = p.floors.map((f, idx) => `
+    <button class="floor-btn ${idx === selectedFloorIdx ? 'active' : ''}" onclick="selectFloor(${idx})">
+      <div class="floor-badge">${f.code}</div>
+      <div class="floor-summary">
+        <div class="floor-name">${f.name}${f.devBadge ? '<span class="floor-star" title="Digital Twin Developed Here">&#9733;</span>' : ''}</div>
+        <div class="floor-dept">${f.department}</div>
+      </div>
+    </button>
+  `).join('');
+
+  renderFloorDetailsInto(p.floors[selectedFloorIdx] || p.floors[0], 'floor-detail-card', false);
+}
+
+function selectFloor(idx) {
+  selectedFloorIdx = idx;
+  updateOutdoorFloorSlice();
+  const b = REAL_CAMPUS.buildings.find(x => x.id === selectedBuildingId);
+  if (b) renderInspector(b);
+  if (interiorOpen) {
+    renderInteriorSidebar();
+    updateInteriorFloorStates();
+  }
+}
+
+function renderFloorDetailsInto(floor, containerId, inInterior) {
+  const card = document.getElementById(containerId);
+  const machHtml = (floor.machineries || []).map((m, mi) => `
+    <div class="mach-card ${inInterior && activeMachineKey === `${floor.code}-${mi}` ? 'active-mach' : ''}" onclick="${inInterior ? `focusInteriorMachine('${floor.code}', ${mi})` : `openInteriorAndFocus('${floor.code}', ${mi})`}">
+      <div class="mach-top">
+        <div class="mach-name">${m.name}</div>
+        <div class="mach-zone">${m.zone}</div>
+      </div>
+      <div class="mach-spec">${m.spec}</div>
+    </div>
+  `).join('');
+
+  const devBadgeHtml = floor.devBadge ? `
+    <div class="swqa-dev-badge" onclick="openDevModal()" title="View Developer Profile, Official ID & Bio Link">
+      <span class="sdb-star">&#9733;</span>
+      <span class="sdb-text">${floor.devBadge}</span>
+      <span class="sdb-link">Profile &nearr;</span>
+    </div>
+  ` : '';
+
+  card.innerHTML = `
+    <div class="fd-title">${floor.name}</div>
+    <div class="fd-desc">${floor.desc}</div>
+    ${devBadgeHtml}
+    <div class="mach-list">${machHtml}</div>
+  `;
+}
+
+function openInteriorAndFocus(floorCode, machIdx) {
+  openInterior3D('single');
+  setTimeout(() => focusInteriorMachine(floorCode, machIdx), 120);
+}
+
+function closeInspector() {
+  document.getElementById('inspector').classList.add('closed');
+  selectedBuildingId = null;
+  updateOutdoorFloorSlice();
+  renderBuildingList();
+}
+
+function setCategory(cat, btn) {
+  currentCategory = cat;
+  document.querySelectorAll('.fpill').forEach(el => el.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderBuildingList();
+}
+
+function renderBuildingList() {
+  const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+  const listEl = document.getElementById('bldg-list');
+  const items = [];
+  REAL_CAMPUS.buildings.forEach(b => {
+    const isMajor = Boolean(DEFAULT_PROFILES[b.id]);
+    const p = getProfileForBuilding(b);
+    if (!isMajor && !q) return;
+    if (currentCategory !== 'all' && p.category !== currentCategory) return;
+
+    let matchHint = '';
+    if (q) {
+      const hay = (p.name + ' ' + p.subtitle + ' ' + b.zone + ' ' + b.id).toLowerCase();
+      let found = hay.includes(q);
+      if (!found && p.floors) {
+        for (const f of p.floors) {
+          if ((f.name + ' ' + f.department + ' ' + f.desc).toLowerCase().includes(q)) {
+            found = true; matchHint = `Floor ${f.code}: ${f.department}`; break;
+          }
+          for (const m of (f.machineries || [])) {
+            if ((m.name + ' ' + m.spec + ' ' + m.zone).toLowerCase().includes(q)) {
+              found = true; matchHint = `Machine (${f.code}): ${m.name}`; break;
+            }
+          }
+          if (found) break;
+        }
+      }
+      if (!found) return;
+    }
+    items.push({ b, p, matchHint });
+  });
+
+  if (!items.length) {
+    listEl.innerHTML = `<div style="padding:18px; text-align:center; font-size:12px; color:#94A3B8;">No matching building or machinery found.</div>`;
+    return;
+  }
+  listEl.innerHTML = items.map(({ b, p, matchHint }) => `
+    <div class="bldg-item ${selectedBuildingId === b.id ? 'selected' : ''}" onclick="selectBuilding(${b.id}, true)">
+      <div class="swatch" style="background:${p.color};"></div>
+      <div class="bldg-item-info">
+        <div class="bldg-item-title">${p.shortLabel}</div>
+        <div class="bldg-item-meta">${b.zone} &bull; ${b.area.toLocaleString()} m² &bull; ${p.floors.length}F</div>
+        ${matchHint ? `<div class="match-tag">${matchHint}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleEditMode(force) {
+  const panel = document.getElementById('edit-panel');
+  const show = typeof force === 'boolean' ? force : (panel.style.display === 'none');
+  panel.style.display = show ? 'block' : 'none';
+  if (show && selectedBuildingId) {
+    const b = REAL_CAMPUS.buildings.find(x => x.id === selectedBuildingId);
+    document.getElementById('edit-json').value = JSON.stringify(getProfileForBuilding(b), null, 2);
+  }
+}
+function saveBuildingEdit() {
+  if (!selectedBuildingId) return;
+  try {
+    profiles[selectedBuildingId] = JSON.parse(document.getElementById('edit-json').value);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+    const src = map.getSource('walton-buildings');
+    if (src) src.setData(buildGeoJsonFeatures());
+    const b = REAL_CAMPUS.buildings.find(x => x.id === selectedBuildingId);
+    selectedFloorIdx = 0;
+    renderInspector(b);
+    renderBuildingList();
+    updateOutdoorFloorSlice();
+    setStageText('Saved custom floor & machinery configuration!');
+  } catch (e) { alert('Invalid JSON: ' + e.message); }
+}
+function exportCampusJson() {
+  const blob = new Blob([JSON.stringify(profiles, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'walton_hq_campus_floors_machinery.json';
+  a.click();
+}
+function resetCustomData() {
+  if (!confirm('Reset custom edits to defaults?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  profiles = loadProfiles();
+  const src = map.getSource('walton-buildings');
+  if (src) src.setData(buildGeoJsonFeatures());
+  if (selectedBuildingId) renderInspector(REAL_CAMPUS.buildings.find(x => x.id === selectedBuildingId));
+  renderBuildingList();
+}
+
+// Outdoor Motion / Fly-In / Guided Tour
+function updateRouteGeometry(t) {
+  const src = map && map.getSource('hq-route');
+  if (!src) return;
+  const totalSegs = ROUTE_COORDS.length - 1;
+  const scaled = Math.max(0, Math.min(1, t)) * totalSegs;
+  const idx = Math.floor(scaled), frac = scaled - idx;
+  const pts = ROUTE_COORDS.slice(0, Math.min(idx + 1, ROUTE_COORDS.length));
+  if (idx < totalSegs) {
+    const a = ROUTE_COORDS[idx], b = ROUTE_COORDS[idx + 1];
+    pts.push([a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac]);
+  }
+  if (pts.length < 2) pts.push(ROUTE_COORDS[0]);
+  src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: pts } });
+}
+function clearTimers() { flyTimeouts.forEach(clearTimeout); flyTimeouts = []; tourTimeouts.forEach(clearTimeout); tourTimeouts = []; }
+function stopTour() { tourTimeouts.forEach(clearTimeout); tourTimeouts = []; }
+
+function startFlyIn() {
+  clearTimers(); closeInspector();
+  isFlying = true; routeProgress = 0; updateRouteGeometry(0);
+  setStageText('Fly-In 1/3 • Dhaka to Gazipur Corridor (N4)');
+  map.jumpTo({ center: [90.34, 23.88], zoom: 7.8, pitch: 22, bearing: -12 });
+  flyTimeouts.push(setTimeout(() => {
+    setStageText('Fly-In 2/3 • Approaching Chandra, Kaliakoir');
+    map.flyTo({ center: [90.265, 24.00], zoom: 12.6, pitch: 54, bearing: -30, duration: 2900, essential: true });
+  }, 450));
+  flyTimeouts.push(setTimeout(() => {
+    setStageText('Fly-In 3/3 • Walton HQ 69-Building Digital Twin');
+    map.flyTo({ center: CAMPUS_CENTER, zoom: 15.6, pitch: 60, bearing: -24, duration: 3200, essential: true });
+  }, 3500));
+  flyTimeouts.push(setTimeout(() => {
+    isFlying = false; orbitActive = true; updateOrbitBtn();
+    setStageText('Click Any Building to Visualize Floors & 3D Interior Machineries');
+  }, 6900));
+}
+
+function startGuidedTour() {
+  clearTimers(); orbitActive = false; updateOrbitBtn();
+  const stops = [
+    { id: 1333693611, floor: 2, label: 'Tour 1/5 • Refrigerator HQ (1F Final Assembly & R600a Charging)' },
+    { id: 591999044,  floor: 1, label: 'Tour 2/5 • Walton Computer and Mobile (3F SWQA & RF Shield Labs)' },
+    { id: 591999045,  floor: 2, label: 'Tour 3/5 • Compressor Plant (GF 5-Axis CNC Machining)' },
+    { id: 591999046,  floor: 2, label: 'Tour 4/5 • Mold & Die Complex (GF 1800T Injection Molding)' },
+    { id: 1333693631, floor: 1, label: 'Tour 5/5 • NUSDAT-UTS ISO 17025 Labs & Medical Center' }
+  ];
+  stops.forEach((s, i) => {
+    tourTimeouts.push(setTimeout(() => {
+      selectBuilding(s.id, true);
+      selectedFloorIdx = s.floor;
+      updateOutdoorFloorSlice();
+      renderInspector(REAL_CAMPUS.buildings.find(x => x.id === s.id));
+      setStageText(s.label);
+    }, i * 5000));
+  });
+  tourTimeouts.push(setTimeout(() => {
+    closeInspector();
+    map.flyTo({ center: CAMPUS_CENTER, zoom: 15.5, pitch: 60, bearing: -24, duration: 2200 });
+    orbitActive = true; updateOrbitBtn();
+    setStageText('Tour Complete • Click Any Building to Open 3D Interior View');
+  }, stops.length * 5000));
+}
+
+function startAnimationLoop() {
+  let last = performance.now();
+  function tick(ts) {
+    const dt = Math.min((ts - last) / 1000, 0.1);
+    last = ts;
+    if (routeProgress < 1) {
+      routeProgress = Math.min(1, routeProgress + dt * 0.25);
+      updateRouteGeometry(routeProgress);
+    }
+    if (orbitActive && !isFlying && !interiorOpen && map) {
+      map.jumpTo({ bearing: map.getBearing() + dt * 7.5 });
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function applyModeStyling(mode) {
+  if (!map || !map.getLayer('satellite-layer')) return;
+  try {
+    if (mode === 'satellite') {
+      map.setLayoutProperty('satellite-layer', 'visibility', 'visible');
+      map.setPaintProperty('satellite-layer', 'raster-opacity', 1);
+      map.setPaintProperty('satellite-layer', 'raster-brightness-max', 1);
+      map.setPaintProperty('satellite-layer', 'raster-saturation', 0.1);
+    } else if (mode === 'vector') {
+      map.setLayoutProperty('satellite-layer', 'visibility', 'none');
+    } else if (mode === 'night') {
+      map.setLayoutProperty('satellite-layer', 'visibility', 'visible');
+      map.setPaintProperty('satellite-layer', 'raster-opacity', 0.92);
+      map.setPaintProperty('satellite-layer', 'raster-brightness-max', 0.34);
+      map.setPaintProperty('satellite-layer', 'raster-saturation', -0.6);
+    }
+  } catch (e) {}
+}
+function setVisualMode(mode, btn) {
+  currentMode = mode;
+  ['mode-sat', 'mode-vec', 'mode-night'].forEach(id => document.getElementById(id).classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  applyModeStyling(mode);
+}
+function updateOrbitBtn() {
+  const b = document.getElementById('btn-orbit');
+  b.classList.toggle('active', orbitActive);
+  b.innerHTML = orbitActive ? '&#10227; Orbit: ON' : '&#10227; Orbit: OFF';
+}
+function toggleOrbit() { stopTour(); orbitActive = !orbitActive; isFlying = false; updateOrbitBtn(); }
+function toggleLabels() { const hidden = document.body.classList.toggle('hide-labels'); document.getElementById('btn-labels').classList.toggle('active', !hidden); }
+function toggleCinema(hide) {
+  if (hide) closeDevModal();
+  document.body.classList.toggle('cinema-mode', hide);
+}
+
+function openDevModal() {
+  const m = document.getElementById('dev-modal');
+  if (m) m.classList.add('open');
+}
+function closeDevModal() {
+  const m = document.getElementById('dev-modal');
+  if (m) m.classList.remove('open');
+}
+function locateSwqaLab() {
+  closeDevModal();
+  if (interiorOpen) {
+    if (selectedBuildingId === 591999044) {
+      selectInteriorFloor(1);
+    } else {
+      closeInterior3D();
+      selectBuilding(591999044, true);
+      selectFloor(1);
+    }
+  } else {
+    selectBuilding(591999044, true);
+    selectFloor(1);
+  }
+}
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const dm = document.getElementById('dev-modal');
+    if (dm && dm.classList.contains('open')) {
+      closeDevModal();
+    } else if (interiorOpen) {
+      closeInterior3D();
+    }
+  }
+});
+function toggleRecord() {
+  const btn = document.getElementById('btn-rec');
+  if (!isRecording) {
+    try {
+      const stream = map.getCanvas().captureStream(30);
+      recordedChunks = [];
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+      mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Walton_HQ_3D_Digital_Twin.webm';
+        a.click();
+      };
+      mediaRecorder.start();
+      isRecording = true; btn.classList.add('recording'); btn.innerHTML = '&#9632; Stop Video';
+      startFlyIn();
+    } catch (e) { alert('Recording error: ' + e.message); }
+  } else {
+    isRecording = false; btn.classList.remove('recording'); btn.innerHTML = '&#9679; Record Video';
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  }
+}
+
+/* =====================================================================
+   LEVEL 2 ENGINE: TRUE-3D PROJECTED ARCHITECTURAL INTERIOR & MACHINERY
+   (Zero dual-WebGL conflicts — 60fps crisp 3D CAD rendering everywhere!)
+   ===================================================================== */
+let interiorOpen = false;
+let intCanvas = null, intCtx = null;
+let intAnimId = null;
+let intViewMode = 'exploded'; // 'exploded' | 'stacked' | 'single'
+let intShowWalls = true;
+let intAutoSpin = true;
+let intFloorsData = [];
+let intMachineMeta = [];
+let activeMachineKey = null;
+let intListenersBound = false;
+
+const intCamState = {
+  theta: 0.64,
+  phi: 1.04,
+  radius: 40,
+  targetX: 0,
+  targetY: 10,
+  targetZ: 0,
+  goalTheta: 0.64,
+  goalPhi: 1.04,
+  goalRadius: 40,
+  goalX: 0,
+  goalY: 10,
+  goalZ: 0,
+  dragging: false,
+  lastX: 0,
+  lastY: 0
+};
+
+function initInteriorCanvas() {
+  intCanvas = document.getElementById('interior-canvas');
+  intCtx = intCanvas.getContext('2d');
+  if (intListenersBound) return;
+  intListenersBound = true;
+
+  intCanvas.addEventListener('mousedown', (e) => {
+    intCamState.dragging = true;
+    intCamState.lastX = e.clientX;
+    intCamState.lastY = e.clientY;
+    intAutoSpin = false;
+    document.getElementById('int-btn-spin').classList.remove('active');
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!intCamState.dragging || !interiorOpen) return;
+    const dx = e.clientX - intCamState.lastX;
+    const dy = e.clientY - intCamState.lastY;
+    intCamState.lastX = e.clientX;
+    intCamState.lastY = e.clientY;
+    intCamState.goalTheta -= dx * 0.0085;
+    intCamState.goalPhi = Math.max(0.32, Math.min(1.42, intCamState.goalPhi - dy * 0.007));
+  });
+  window.addEventListener('mouseup', () => { intCamState.dragging = false; });
+
+  intCanvas.addEventListener('wheel', (e) => {
+    if (!interiorOpen) return;
+    e.preventDefault();
+    intCamState.goalRadius = Math.max(15, Math.min(72, intCamState.goalRadius + e.deltaY * 0.025));
+  }, { passive: false });
+
+  window.addEventListener('resize', resizeInteriorRenderer);
+}
+
+function resizeInteriorRenderer() {
+  if (!intCanvas || !interiorOpen) return;
+  const vp = document.getElementById('int-viewport');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = vp.clientWidth || Math.max(640, window.innerWidth - 390);
+  const h = vp.clientHeight || window.innerHeight || 720;
+  intCanvas.width = Math.round(w * dpr);
+  intCanvas.height = Math.round(h * dpr);
+  intCanvas.style.width = w + 'px';
+  intCanvas.style.height = h + 'px';
+  intCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (intFloorsData.length > 0) renderInteriorFrame(1.4);
+}
+
+// 3D Camera Basis & Perspective Projection
+function buildCameraBasis(vw, vh) {
+  const r = intCamState.radius;
+  const cx = intCamState.targetX + r * Math.sin(intCamState.phi) * Math.sin(intCamState.theta);
+  const cy = intCamState.targetY + r * Math.cos(intCamState.phi);
+  const cz = intCamState.targetZ + r * Math.sin(intCamState.phi) * Math.cos(intCamState.theta);
+
+  let fx = intCamState.targetX - cx, fy = intCamState.targetY - cy, fz = intCamState.targetZ - cz;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl; fy /= fl; fz /= fl;
+
+  // right = normalize(cross(forward, worldUp(0,1,0)))
+  let rx = -fz, ry = 0, rz = fx;
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  rx /= rl; rz /= rl;
+
+  // up = cross(right, forward)
+  const ux = ry * fz - rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy - ry * fx;
+
+  const focal = Math.min(vw, vh) * 1.18;
+  return {
+    cx, cy, cz, fx, fy, fz, rx, ry, rz, ux, uy, uz,
+    vw, vh, focal,
+    project(x, y, z) {
+      const dx = x - cx, dy = y - cy, dz = z - cz;
+      const depth = dx * fx + dy * fy + dz * fz;
+      if (depth <= 0.5) return null;
+      const px = dx * rx + dy * ry + dz * rz;
+      const py = dx * ux + dy * uy + dz * uz;
+      const s = focal / depth;
+      return { x: vw * 0.5 + px * s, y: vh * 0.5 - py * s, depth, s };
+    }
+  };
+}
+
+// Push a 3D Box (with optional Y-rotation) into depth-sorted face list
+function pushBox3D(polys, cam, cx, cy, cz, sx, sy, sz, cols, rotY = 0, alpha = 1) {
+  const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+  const cos = rotY ? Math.cos(rotY) : 1;
+  const sin = rotY ? Math.sin(rotY) : 0;
+  const raw = [
+    [-hx,-hy,-hz],[hx,-hy,-hz],[hx,hy,-hz],[-hx,hy,-hz],
+    [-hx,-hy, hz],[hx,-hy, hz],[hx,hy, hz],[-hx,hy, hz]
+  ];
+  const pts = raw.map(([lx, ly, lz]) => {
+    const wx = cx + (lx * cos - lz * sin);
+    const wy = cy + ly;
+    const wz = cz + (lx * sin + lz * cos);
+    return cam.project(wx, wy, wz);
+  });
+  if (pts.some(p => !p)) return;
+
+  // 6 faces with exact outward CCW winding (cross < 0 when facing camera)
+  const faces = [
+    { idx: [7, 6, 2, 3], col: cols.top },    // +Y top (solid lid!)
+    { idx: [4, 5, 6, 7], col: cols.front },  // +Z front
+    { idx: [1, 0, 3, 2], col: cols.back || cols.front }, // -Z back
+    { idx: [5, 1, 2, 6], col: cols.side },   // +X right
+    { idx: [0, 4, 7, 3], col: cols.side2 || cols.side }, // -X left
+    { idx: [0, 1, 5, 4], col: cols.bottom || cols.side } // -Y bottom
+  ];
+
+  for (const f of faces) {
+    const p0 = pts[f.idx[0]], p1 = pts[f.idx[1]], p2 = pts[f.idx[2]], p3 = pts[f.idx[3]];
+    // Keep visible faces (skip bottom face unless transparent)
+    if (f.idx[0] === 0 && f.idx[1] === 1 && alpha >= 1) continue;
+    const cross = (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x);
+    // For transparent walls draw both sides; for solid boxes cull backfaces
+    if (alpha >= 1 && cross > 0) continue;
+    const depth = (p0.depth + p1.depth + p2.depth + p3.depth) * 0.25;
+    polys.push({
+      pts: [p0, p1, p2, p3],
+      fill: f.col,
+      stroke: cols.stroke || 'rgba(15,23,42,0.55)',
+      lineWidth: cols.lw || 0.9,
+      alpha,
+      depth
+    });
+  }
+}
+
+function pushQuad3D(polys, cam, verts, fill, stroke = null, alpha = 1, bias = 0) {
+  const pts = verts.map(([x, y, z]) => cam.project(x, y, z));
+  if (pts.some(p => !p)) return;
+  const depth = pts.reduce((s, p) => s + p.depth, 0) / pts.length + bias;
+  polys.push({ pts, fill, stroke, lineWidth: 1, alpha, depth });
+}
+
+function pushDisc3D(polys, cam, cx, cy, cz, r, fill, stroke, alpha = 1, segs = 18, bias = 0) {
+  const pts = [];
+  let dSum = 0;
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const p = cam.project(cx + Math.cos(a) * r, cy, cz + Math.sin(a) * r);
+    if (!p) return;
+    pts.push(p);
+    dSum += p.depth;
+  }
+  polys.push({ pts, fill, stroke, lineWidth: 1.4, alpha, depth: dSum / segs + bias });
+}
+
+// Render Distinct Animated 3D Industrial Machineries per Archetype!
+function pushMachine3D(polys, glows, cam, type, mx, fy, mz, t, isSelected) {
+  const steel = { top: '#F1F5F9', front: '#CBD5E1', side: '#94A3B8', side2: '#64748B', stroke: 'rgba(15,23,42,0.55)' };
+  const dark  = { top: '#334155', front: '#1E293B', side: '#0F172A', side2: '#0F172A', stroke: 'rgba(148,163,184,0.35)' };
+  const wBlue = { top: '#3B5BFF', front: '#253289', side: '#1B256B', side2: '#17205A', stroke: 'rgba(147,197,253,0.45)' };
+  const wRed  = { top: '#F43F5E', front: '#E01A27', side: '#B91C1C', side2: '#991B1B', stroke: 'rgba(254,202,202,0.45)' };
+  const cyan  = { top: '#38BDF8', front: '#0284C7', side: '#0369A1', stroke: 'rgba(224,242,254,0.7)' };
+  const green = { top: '#4ADE80', front: '#16A34A', side: '#15803D', stroke: 'rgba(187,247,208,0.6)' };
+  const amber = { top: '#FBBF24', front: '#F97316', side: '#EA580C', stroke: 'rgba(254,243,199,0.7)' };
+
+  // Ground shadow pad
+  pushQuad3D(polys, cam, [
+    [mx - 2.9, fy + 0.03, mz - 1.7], [mx + 2.9, fy + 0.03, mz - 1.7],
+    [mx + 2.9, fy + 0.03, mz + 1.7], [mx - 2.9, fy + 0.03, mz + 1.7]
+  ], 'rgba(2,6,23,0.52)', isSelected ? '#FACC15' : 'rgba(96,165,250,0.22)', 1, 0.15);
+
+  if (isSelected) {
+    pushDisc3D(polys, cam, mx, fy + 0.06, mz, 3.1, 'rgba(250,204,21,0.16)', '#FACC15', 1, 24, 0.05);
+  }
+
+  if (type === 'smt') {
+    // Dual-Rail PCB Conveyor + High-Speed SMT Gantry + Animated Red Head + Green PCBs + Cyan AOI Laser
+    pushBox3D(polys, cam, mx, fy + 0.45, mz, 5.4, 0.55, 1.35, dark);
+    pushBox3D(polys, cam, mx, fy + 1.08, mz, 2.7, 1.65, 2.05, steel);
+    pushBox3D(polys, cam, mx, fy + 0.42, mz, 2.78, 0.34, 2.12, wBlue);
+    // Moving SMT Gantry Head
+    const hx = Math.sin(t * 4.2) * 0.85;
+    pushBox3D(polys, cam, mx + hx, fy + 1.98, mz, 0.55, 0.58, 1.45, wRed);
+    // Moving Green PCB Boards on Conveyor
+    for (let i = 0; i < 3; i++) {
+      const px = (((t * 1.15 + i * 1.75) % 4.9) - 2.45);
+      pushBox3D(polys, cam, mx + px, fy + 0.78, mz, 0.65, 0.10, 0.62, green);
+    }
+    // Status Tower Beacon
+    pushBox3D(polys, cam, mx + 1.15, fy + 2.38, mz - 0.75, 0.18, 0.85, 0.18, dark);
+    pushBox3D(polys, cam, mx + 1.15, fy + 2.92, mz - 0.75, 0.24, 0.30, 0.24, green);
+    const laserPt = cam.project(mx + hx, fy + 1.65, mz);
+    if (laserPt) glows.push({ x: laserPt.x, y: laserPt.y, r: 16, col: 'rgba(56,189,248,0.55)' });
+
+  } else if (type === 'robot_line') {
+    // Conveyor Belt with Moving Units + Articulated 3D Robotic Arm + Glowing Spark
+    pushBox3D(polys, cam, mx, fy + 0.42, mz + 0.45, 5.6, 0.50, 1.45, dark);
+    for (let i = 0; i < 3; i++) {
+      const ux = (((t * 0.9 + i * 1.85) % 5.1) - 2.55);
+      pushBox3D(polys, cam, mx + ux, fy + 1.22, mz + 0.45, 0.86, 1.10, 0.86, i % 2 === 0 ? steel : wBlue);
+    }
+    // Articulated 3D Industrial Robot Arm
+    const ang = Math.sin(t * 2.1) * 0.55;
+    pushBox3D(polys, cam, mx, fy + 0.42, mz - 1.15, 0.95, 0.75, 0.95, dark, ang);
+    pushBox3D(polys, cam, mx + Math.sin(ang) * 0.3, fy + 1.38, mz - 0.95, 0.38, 1.35, 0.38, wRed, ang);
+    pushBox3D(polys, cam, mx + Math.sin(ang) * 0.85, fy + 1.98, mz - 0.22, 0.28, 0.28, 1.65, steel, ang);
+    const sp = cam.project(mx + Math.sin(ang) * 1.25, fy + 1.88, mz + 0.48);
+    if (sp) glows.push({ x: sp.x, y: sp.y, r: 14 + Math.abs(Math.sin(t * 9)) * 9, col: 'rgba(56,189,248,0.72)' });
+
+  } else if (type === 'cnc') {
+    // 5-Axis Enclosed CNC Machining Center / EDM
+    pushBox3D(polys, cam, mx, fy + 1.22, mz, 3.5, 2.35, 2.35, steel);
+    pushBox3D(polys, cam, mx, fy + 0.28, mz, 3.58, 0.48, 2.42, wBlue);
+    // Viewing window + animated orange CNC spindle
+    pushBox3D(polys, cam, mx - 0.35, fy + 1.38, mz + 1.16, 1.75, 1.15, 0.12, cyan, 0, 0.55);
+    const sx = Math.sin(t * 3.8) * 0.42;
+    pushBox3D(polys, cam, mx - 0.35 + sx, fy + 1.48, mz + 0.75, 0.32, 0.78, 0.32, amber);
+    // Control Panel with Cyan Screen
+    pushBox3D(polys, cam, mx + 1.35, fy + 1.32, mz + 1.24, 0.72, 0.98, 0.36, dark);
+    pushBox3D(polys, cam, mx + 1.35, fy + 1.50, mz + 1.44, 0.52, 0.40, 0.05, cyan);
+
+  } else if (type === 'press_mold') {
+    // Heavy 1800T Hydraulic Injection Molding / PU Foaming Press
+    pushBox3D(polys, cam, mx, fy + 0.42, mz, 5.1, 0.74, 2.05, wBlue);
+    pushBox3D(polys, cam, mx - 1.35, fy + 1.52, mz, 0.62, 2.05, 1.92, dark);
+    const slide = Math.sin(t * 2.2) * 0.44;
+    pushBox3D(polys, cam, mx - 0.25 + slide, fy + 1.50, mz, 0.56, 1.95, 1.85, wRed);
+    pushBox3D(polys, cam, mx + 1.35, fy + 1.38, mz, 1.95, 0.64, 0.64, steel);
+    pushBox3D(polys, cam, mx + 1.75, fy + 2.15, mz, 0.95, 0.85, 0.95, steel);
+
+  } else if (type === 'furnace') {
+    // Automatic Foundry Induction Melting Furnace with Glowing Molten Core
+    pushBox3D(polys, cam, mx, fy + 1.15, mz, 2.65, 2.25, 2.65, dark);
+    pushBox3D(polys, cam, mx, fy + 1.45, mz, 2.75, 0.32, 2.75, wRed);
+    pushBox3D(polys, cam, mx, fy + 2.32, mz, 1.95, 0.22, 1.95, amber);
+    pushBox3D(polys, cam, mx - 1.95, fy + 1.52, mz - 0.4, 0.82, 2.95, 0.82, steel);
+    const fp = cam.project(mx, fy + 2.42, mz);
+    if (fp) glows.push({ x: fp.x, y: fp.y, r: 26 + Math.sin(t * 5) * 6, col: 'rgba(249,115,22,0.72)' });
+
+  } else if (type === 'rf_lab') {
+    // Faraday RF Anechoic Shield Room + Server / Call-Box Test Rack
+    pushBox3D(polys, cam, mx - 0.95, fy + 1.24, mz, 2.65, 2.42, 2.35, steel);
+    pushBox3D(polys, cam, mx - 0.95, fy + 1.18, mz + 1.19, 1.35, 1.75, 0.08, cyan, 0, 0.45);
+    pushBox3D(polys, cam, mx - 0.95, fy + 1.42, mz + 0.15, 0.45, 0.72, 0.45, wRed, t * 2.2);
+    // Test Rack
+    pushBox3D(polys, cam, mx + 1.55, fy + 1.18, mz, 1.45, 2.28, 1.45, dark);
+    for (let i = 0; i < 4; i++) {
+      const blinkOn = Math.sin(t * 5.5 + i * 1.3) > -0.5;
+      pushBox3D(polys, cam, mx + 1.55, fy + 0.52 + i * 0.46, mz + 0.75, 1.05, 0.16, 0.06, blinkOn ? (i % 2 === 0 ? cyan : green) : dark);
+    }
+
+  } else if (type === 'chamber') {
+    // ISO 17025 Environmental Climate / Thermal Shock / Calorimeter Chamber
+    pushBox3D(polys, cam, mx, fy + 1.26, mz, 3.6, 2.45, 2.25, steel);
+    pushBox3D(polys, cam, mx, fy + 2.42, mz, 3.68, 0.28, 2.32, wBlue);
+    pushBox3D(polys, cam, mx - 0.85, fy + 1.38, mz + 1.15, 1.05, 1.02, 0.08, cyan);
+    pushBox3D(polys, cam, mx + 0.85, fy + 1.38, mz + 1.15, 1.05, 1.02, 0.08, amber);
+
+  } else if (type === 'warehouse') {
+    // Multi-Tier High-Bay Storage Racks + Animated AGV Shuttle
+    for (let r = -1; r <= 1; r += 2) {
+      pushBox3D(polys, cam, mx, fy + 1.18, mz + r * 1.08, 4.5, 2.32, 0.72, dark);
+      for (let b = -1.5; b <= 1.5; b += 1.0) {
+        pushBox3D(polys, cam, mx + b, fy + 0.75, mz + r * 1.08, 0.74, 0.58, 0.66, wBlue);
+        pushBox3D(polys, cam, mx + b, fy + 1.68, mz + r * 1.08, 0.74, 0.58, 0.66, steel);
+      }
+    }
+    const ax = Math.sin(t * 1.5) * 1.85;
+    pushBox3D(polys, cam, mx + ax, fy + 0.34, mz, 1.15, 0.54, 0.78, wRed);
+
+  } else {
+    // R&I Engineering Lab / SCADA Wall / Showroom / Medical Suite
+    pushBox3D(polys, cam, mx, fy + 1.12, mz - 0.95, 4.2, 2.15, 0.26, dark);
+    pushBox3D(polys, cam, mx, fy + 1.32, mz - 0.78, 3.55, 1.32, 0.08, cyan);
+    for (let d = -1.25; d <= 1.25; d += 1.25) {
+      pushBox3D(polys, cam, mx + d, fy + 0.38, mz + 0.62, 0.96, 0.68, 0.75, steel);
+      pushBox3D(polys, cam, mx + d, fy + 0.96, mz + 0.45, 0.60, 0.42, 0.08, wBlue);
+    }
+  }
+}
+
+function buildInterior3DScene(b) {
+  const p = getProfileForBuilding(b);
+  intFloorsData = [];
+  intMachineMeta = [];
+  activeMachineKey = null;
+  document.getElementById('int-labels-layer').innerHTML = '';
+
+  const floorsBottomUp = [...p.floors].reverse();
+  floorsBottomUp.forEach((floor, fIdx) => {
+    const uiFloorIdx = (p.floors.length - 1) - fIdx;
+    const machs = floor.machineries || [];
+    const count = machs.length;
+    const mList = machs.map((m, mi) => {
+      let mx = 0, mz = -0.35;
+      if (count === 1) { mx = 0; mz = -0.35; }
+      else if (count === 2) { mx = (mi === 0 ? -5.1 : 5.1); mz = -0.35; }
+      else if (count === 3) { mx = (mi - 1) * 6.4; mz = -0.35; }
+      else {
+        mx = (mi % 2 === 0 ? -5.2 : 5.2);
+        mz = (Math.floor(mi / 2) === 0 ? -2.75 : 2.25);
+      }
+      const key = `${floor.code}-${mi}`;
+      const lbl = document.createElement('div');
+      lbl.className = 'm3d-label';
+      lbl.dataset.key = key;
+      lbl.innerHTML = `<span class="fl-tag">${floor.code}</span>${m.name}`;
+      lbl.onclick = () => focusInteriorMachine(floor.code, mi);
+      document.getElementById('int-labels-layer').appendChild(lbl);
+
+      const meta = { key, floorCode: floor.code, uiFloorIdx, machIdx: mi, type: m.type || 'office_lab', name: m.name, mx, mz, labelEl: lbl };
+      intMachineMeta.push(meta);
+      return meta;
+    });
+
+    intFloorsData.push({
+      floor,
+      code: floor.code,
+      uiFloorIdx,
+      bottomIdx: fIdx,
+      brandColor: p.color || '#253289',
+      y: 0,
+      targetY: 0,
+      visible: true,
+      machines: mList
+    });
+  });
+
+  updateInteriorFloorStates();
+  resetInteriorCamera();
+}
+
+function updateInteriorFloorStates() {
+  const n = intFloorsData.length;
+  const spacing = intViewMode === 'exploded' ? 5.6 : 4.05;
+
+  intFloorsData.forEach((fd, idx) => {
+    const isSel = fd.uiFloorIdx === selectedFloorIdx;
+    fd.targetY = intViewMode === 'single' ? 0 : idx * spacing;
+    fd.visible = (intViewMode !== 'single') || isSel;
+  });
+
+  intMachineMeta.forEach(a => {
+    const isSelFloor = a.uiFloorIdx === selectedFloorIdx;
+    const show = (intViewMode === 'single')
+      ? isSelFloor
+      : (intViewMode === 'exploded' ? (isSelFloor || n <= 3 || a.machIdx === 0) : isSelFloor);
+    a.labelEl.style.display = show ? 'block' : 'none';
+    a.labelEl.classList.toggle('selected', a.key === activeMachineKey);
+  });
+
+  if (intViewMode === 'single') {
+    intCamState.goalY = 1.6;
+    intCamState.goalRadius = 25;
+  } else {
+    intCamState.goalY = ((n - 1) * spacing) * 0.52 + 1.0;
+    intCamState.goalRadius = Math.max(35, 27 + n * 5.8);
+  }
+}
+
+function focusInteriorMachine(floorCode, machIdx) {
+  const b = REAL_CAMPUS.buildings.find(x => x.id === selectedBuildingId);
+  if (!b) return;
+  const p = getProfileForBuilding(b);
+  const fIdx = p.floors.findIndex(f => f.code === floorCode);
+  if (fIdx >= 0) selectedFloorIdx = fIdx;
+  activeMachineKey = `${floorCode}-${machIdx}`;
+
+  updateInteriorFloorStates();
+  renderInteriorSidebar();
+
+  const meta = intMachineMeta.find(a => a.key === activeMachineKey);
+  const fd = intFloorsData.find(f => f.code === floorCode);
+  if (meta && fd) {
+    intAutoSpin = false;
+    document.getElementById('int-btn-spin').classList.remove('active');
+    intCamState.goalX = meta.mx * 0.62;
+    intCamState.goalZ = meta.mz * 0.62;
+    intCamState.goalY = (fd.targetY || 0) + 1.4;
+    intCamState.goalRadius = 17.5;
+    intCamState.goalPhi = 1.02;
+  }
+}
+
+function setInteriorViewMode(mode) {
+  intViewMode = mode;
+  ['exploded', 'stacked', 'single'].forEach(m => {
+    document.getElementById(`int-mode-${m}`).classList.toggle('active', m === mode);
+  });
+  intCamState.goalX = 0; intCamState.goalZ = 0;
+  updateInteriorFloorStates();
+}
+
+function toggleInteriorWalls() {
+  intShowWalls = !intShowWalls;
+  document.getElementById('int-btn-walls').classList.toggle('active', intShowWalls);
+}
+
+function toggleInteriorSpin() {
+  intAutoSpin = !intAutoSpin;
+  document.getElementById('int-btn-spin').classList.toggle('active', intAutoSpin);
+}
+
+function resetInteriorCamera() {
+  const n = Math.max(1, intFloorsData.length);
+  const spacing = intViewMode === 'exploded' ? 5.6 : 4.05;
+  intCamState.goalTheta = 0.62;
+  intCamState.goalPhi = 1.06;
+  intCamState.goalX = 0;
+  intCamState.goalZ = 0;
+  intCamState.goalY = intViewMode === 'single' ? 1.6 : ((n - 1) * spacing) * 0.52 + 1.0;
+  intCamState.goalRadius = intViewMode === 'single' ? 25 : Math.max(35, 27 + n * 5.8);
+  intCamState.theta = intCamState.goalTheta;
+  intCamState.phi = intCamState.goalPhi;
+  intCamState.targetX = 0; intCamState.targetZ = 0;
+  intCamState.targetY = intCamState.goalY;
+  intCamState.radius = intCamState.goalRadius;
+  intFloorsData.forEach(fd => { fd.y = fd.targetY; });
+}
+
+function renderInteriorSidebar() {
+  const b = REAL_CAMPUS.buildings.find(x => x.id === selectedBuildingId);
+  if (!b) return;
+  const p = getProfileForBuilding(b);
+
+  document.getElementById('int-modal-title').textContent = p.name;
+  document.getElementById('int-modal-sub').textContent = `${b.zone} Campus • ${b.area.toLocaleString()} m² • ${p.floors.length} Floors Interactive 3D Cutaway`;
+  document.getElementById('int-sb-title').textContent = `${p.shortLabel} — Floor & Machine Guide`;
+
+  document.getElementById('int-floor-stack').innerHTML = p.floors.map((f, idx) => `
+    <button class="floor-btn ${idx === selectedFloorIdx ? 'active' : ''}" onclick="selectInteriorFloor(${idx})">
+      <div class="floor-badge">${f.code}</div>
+      <div class="floor-summary">
+        <div class="floor-name">${f.name}${f.devBadge ? '<span class="floor-star" title="Digital Twin Developed Here">&#9733;</span>' : ''}</div>
+        <div class="floor-dept">${f.department}</div>
+      </div>
+    </button>
+  `).join('');
+
+  renderFloorDetailsInto(p.floors[selectedFloorIdx] || p.floors[0], 'int-floor-detail', true);
+}
+
+function selectInteriorFloor(idx) {
+  selectedFloorIdx = idx;
+  activeMachineKey = null;
+  intCamState.goalX = 0; intCamState.goalZ = 0;
+  updateOutdoorFloorSlice();
+  updateInteriorFloorStates();
+  renderInteriorSidebar();
+  const fd = intFloorsData.find(f => f.uiFloorIdx === idx);
+  if (fd && intViewMode === 'exploded') {
+    intCamState.goalY = (fd.targetY || 0) + 1.4;
+  }
+}
+
+function openInterior3D(initialMode) {
+  if (!selectedBuildingId) return;
+  const b = REAL_CAMPUS.buildings.find(x => x.id === selectedBuildingId);
+  if (!b) return;
+
+  interiorOpen = true;
+  document.getElementById('interior-modal').classList.add('open');
+  document.getElementById('map-tooltip').style.display = 'none';
+  initInteriorCanvas();
+
+  intViewMode = initialMode || 'exploded';
+  ['exploded', 'stacked', 'single'].forEach(m => {
+    document.getElementById(`int-mode-${m}`).classList.toggle('active', m === intViewMode);
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  intAutoSpin = params.get('instant') !== '1';
+  document.getElementById('int-btn-spin').classList.toggle('active', intAutoSpin);
+
+  resizeInteriorRenderer();
+  buildInterior3DScene(b);
+  renderInteriorSidebar();
+  startInteriorLoop();
+}
+
+function closeInterior3D() {
+  interiorOpen = false;
+  document.getElementById('interior-modal').classList.remove('open');
+  if (intAnimId) { cancelAnimationFrame(intAnimId); intAnimId = null; }
+}
+
+function renderInteriorFrame(t) {
+  const vp = document.getElementById('int-viewport');
+  const vw = vp.clientWidth || Math.max(640, window.innerWidth - 390);
+  const vh = vp.clientHeight || window.innerHeight || 720;
+  const ctx = intCtx;
+
+  // Studio Blueprint Background Gradient
+  const bg = ctx.createRadialGradient(vw * 0.48, vh * 0.45, 20, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.72);
+  bg.addColorStop(0, '#132548');
+  bg.addColorStop(0.55, '#0A1429');
+  bg.addColorStop(1, '#040814');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, vw, vh);
+
+  const cam = buildCameraBasis(vw, vh);
+
+  // Subtle 3D Studio Ground Blueprint Grid
+  ctx.save();
+  ctx.strokeStyle = 'rgba(59, 130, 246, 0.14)';
+  ctx.lineWidth = 1;
+  const gridY = -0.55;
+  for (let i = -24; i <= 24; i += 4) {
+    const a1 = cam.project(i, gridY, -20), b1 = cam.project(i, gridY, 20);
+    if (a1 && b1) { ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(b1.x, b1.y); ctx.stroke(); }
+    const a2 = cam.project(-24, gridY, i), b2 = cam.project(24, gridY, i);
+    if (a2 && b2) { ctx.beginPath(); ctx.moveTo(a2.x, a2.y); ctx.lineTo(b2.x, b2.y); ctx.stroke(); }
+  }
+  ctx.restore();
+
+  const floorW = 21.5, floorD = 13.5;
+  const floorBadges = [];
+
+  function flushPolys(list) {
+    list.sort((a, b) => b.depth - a.depth);
+    for (const poly of list) {
+      ctx.save();
+      if (poly.alpha < 1) ctx.globalAlpha = poly.alpha;
+      ctx.beginPath();
+      ctx.moveTo(poly.pts[0].x, poly.pts[0].y);
+      for (let i = 1; i < poly.pts.length; i++) ctx.lineTo(poly.pts[i].x, poly.pts[i].y);
+      ctx.closePath();
+      ctx.fillStyle = poly.fill;
+      ctx.fill();
+      if (poly.stroke && poly.stroke !== 'none') {
+        ctx.strokeStyle = poly.stroke;
+        ctx.lineWidth = poly.lineWidth || 1;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Render strictly floor-by-floor (bottom to top) so no floor slab ever clips machines standing on it!
+  intFloorsData.forEach((fd, idx) => {
+    if (!fd.visible) return;
+    const fy = fd.y;
+    const isSel = fd.uiFloorIdx === selectedFloorIdx;
+    const basePolys = [];
+    const machPolys = [];
+    const glows = [];
+
+    // 1. Epoxy Floor Slab + Walton Trim + Yellow Walkway
+    const slabCols = isSel
+      ? { top: '#1E3A7A', front: '#253289', side: '#172554', stroke: '#60A5FA', lw: 1.25 }
+      : { top: '#162442', front: '#1E293B', side: '#0F172A', stroke: 'rgba(96,165,250,0.45)', lw: 0.9 };
+    pushBox3D(basePolys, cam, 0, fy - 0.22, 0, floorW, 0.44, floorD, slabCols);
+
+    if (isSel || idx === intFloorsData.length - 1) {
+      pushBox3D(basePolys, cam, -floorW * 0.15, fy - 0.20, floorD * 0.5 + 0.08, floorW * 0.70, 0.18, 0.14, { top: '#3B5BFF', front: '#3B5BFF', side: '#253289', stroke: 'none' });
+      pushBox3D(basePolys, cam,  floorW * 0.35, fy - 0.20, floorD * 0.5 + 0.08, floorW * 0.30, 0.18, 0.14, { top: '#E01A27', front: '#E01A27', side: '#B91C1C', stroke: 'none' });
+    }
+    flushPolys(basePolys);
+
+    // Subtle floor walkway & grid directly on top of slab
+    const walkPolys = [];
+    pushQuad3D(walkPolys, cam, [
+      [-floorW * 0.46, fy + 0.02, floorD * 0.34], [floorW * 0.46, fy + 0.02, floorD * 0.34],
+      [floorW * 0.46, fy + 0.02, floorD * 0.40], [-floorW * 0.46, fy + 0.02, floorD * 0.40]
+    ], 'rgba(250,204,21,0.62)', null, 1, 0);
+    if (intShowWalls) {
+      pushQuad3D(walkPolys, cam, [
+        [-floorW * 0.5, fy, -floorD * 0.5], [floorW * 0.5, fy, -floorD * 0.5],
+        [floorW * 0.5, fy + 3.55, -floorD * 0.5], [-floorW * 0.5, fy + 3.55, -floorD * 0.5]
+      ], 'rgba(96,165,250,0.11)', 'rgba(147,197,253,0.32)', 1, 0);
+      pushQuad3D(walkPolys, cam, [
+        [-floorW * 0.5, fy, -floorD * 0.5], [-floorW * 0.5, fy, floorD * 0.5],
+        [-floorW * 0.5, fy + 3.55, floorD * 0.5], [-floorW * 0.5, fy + 3.55, -floorD * 0.5]
+      ], 'rgba(96,165,250,0.09)', 'rgba(147,197,253,0.28)', 1, 0);
+    }
+    flushPolys(walkPolys);
+
+    // 2. Structural Columns + All 3D Machineries on This Floor (depth-sorted cleanly above the floor!)
+    if (intShowWalls) {
+      const colStyle = { top: '#94A3B8', front: '#64748B', side: '#475569', stroke: 'rgba(15,23,42,0.5)' };
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx, sz]) => {
+        pushBox3D(machPolys, cam, sx * (floorW * 0.5 - 0.28), fy + 1.78, sz * (floorD * 0.5 - 0.28), 0.42, 3.55, 0.42, colStyle);
+      });
+    }
+    fd.machines.forEach(m => {
+      pushMachine3D(machPolys, glows, cam, m.type, m.mx, fy, m.mz, t, m.key === activeMachineKey);
+    });
+    flushPolys(machPolys);
+
+    // 3. Glow Effects for This Floor
+    for (const gl of glows) {
+      const gr = ctx.createRadialGradient(gl.x, gl.y, 1, gl.x, gl.y, gl.r);
+      gr.addColorStop(0, gl.col);
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.arc(gl.x, gl.y, gl.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const bp = cam.project(-floorW * 0.5 - 1.15, fy + 0.3, floorD * 0.5);
+    if (bp) floorBadges.push({ x: bp.x, y: bp.y, code: fd.code, dept: fd.floor.department, isSel });
+  });
+
+  // Draw Crisp Floor Badges right beside each 3D Floor Slab
+  for (const fb of floorBadges) {
+    ctx.save();
+    ctx.font = '800 12px "Segoe UI", Arial, sans-serif';
+    const bw = 34, bh = 22;
+    ctx.fillStyle = fb.isSel ? '#E01A27' : '#253289';
+    ctx.strokeStyle = fb.isSel ? '#FACC15' : '#93C5FD';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(fb.x - bw/2, fb.y - bh/2, bw, bh, 5) : ctx.rect(fb.x - bw/2, fb.y - bh/2, bw, bh);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fb.code, fb.x, fb.y + 0.5);
+    ctx.restore();
+  }
+
+  // Project Floating HTML Machine Tags
+  intMachineMeta.forEach(a => {
+    if (a.labelEl.style.display === 'none') return;
+    const fd = intFloorsData.find(f => f.code === a.floorCode);
+    if (!fd || !fd.visible) { a.labelEl.style.visibility = 'hidden'; return; }
+    const p = cam.project(a.mx, fd.y + 3.05, a.mz);
+    if (!p) {
+      a.labelEl.style.visibility = 'hidden';
+    } else {
+      a.labelEl.style.visibility = 'visible';
+      a.labelEl.style.left = `${p.x}px`;
+      a.labelEl.style.top = `${p.y}px`;
+    }
+  });
+}
+
+function startInteriorLoop() {
+  if (intAnimId) cancelAnimationFrame(intAnimId);
+  const startT = performance.now();
+  const isInstantShot = new URLSearchParams(window.location.search).get('instant') === '1';
+  let frameCount = 0;
+
+  function frame(now) {
+    if (!interiorOpen) return;
+    frameCount++;
+    const t = isInstantShot ? 1.4 : (now - startT) / 1000;
+
+    if (intAutoSpin && !intCamState.dragging) intCamState.goalTheta += 0.0042;
+    intCamState.theta += (intCamState.goalTheta - intCamState.theta) * 0.14;
+    intCamState.phi += (intCamState.goalPhi - intCamState.phi) * 0.14;
+    intCamState.radius += (intCamState.goalRadius - intCamState.radius) * 0.14;
+    intCamState.targetX += (intCamState.goalX - intCamState.targetX) * 0.14;
+    intCamState.targetY += (intCamState.goalY - intCamState.targetY) * 0.14;
+    intCamState.targetZ += (intCamState.goalZ - intCamState.targetZ) * 0.14;
+
+    intFloorsData.forEach(fd => { fd.y += (fd.targetY - fd.y) * 0.16; });
+
+    renderInteriorFrame(t);
+
+    if (!isInstantShot || frameCount < 3) {
+      intAnimId = requestAnimationFrame(frame);
+    }
+  }
+  intAnimId = requestAnimationFrame(frame);
+}
+
+initMap();
+</script>
+</body>
+</html>
