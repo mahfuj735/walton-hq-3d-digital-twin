@@ -52,6 +52,7 @@ It combines **69 real OpenStreetMap building footprints** and official North/Sou
 - **Cinematic 6.3s Keynote Branding Intro:** Custom HTML5 Canvas motion graphics featuring 110 constellation particles, dual Walton Blue/Red light-beam collision flare, PCB circuit data pulses, counter-rotating holographic rings, 3D logo materialize, and live KPI count-ups—seamlessly transitioning into an aerial campus fly-in.
 - **Direct Google Maps Integration:** Always-accessible **View on Google Maps** quick link for the HQ campus and dynamic per-building GPS coordinate deep-links inside the Building Inspector.
 - **Local Floor & Machinery Customization:** Built-in JSON editor with `localStorage` persistence and one-click JSON export for customizing exact internal floor and machinery assignments.
+- **All-Device Fluid Responsiveness & Touch Support:** Adaptive viewport sizing (`clamp()`, `100dvh`, safe-area insets) with a mobile slide-in Campus Explorer drawer, expandable Inspector bottom sheet, overlap-free top HUD, and native 1-finger orbit / 2-finger pinch-to-zoom controls on the 3D Interior Cutaway across phones, tablets, laptops, and ultrawide monitors.
 
 ---
 
