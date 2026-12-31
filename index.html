@@ -1282,9 +1282,13 @@
   }
   .df-cta {
     flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
     background: rgba(37, 50, 137, 0.8);
     border: 1px solid rgba(96, 165, 250, 0.55);
     color: #FFFFFF;
+    text-decoration: none;
     border-radius: 7px;
     padding: 5px 8.5px;
     font-size: 10px;
@@ -1292,7 +1296,8 @@
     white-space: nowrap;
     transition: background 0.15s ease, transform 0.15s ease;
   }
-  .dev-footer:hover .df-cta {
+  .dev-footer:hover .df-cta,
+  .df-cta:hover {
     background: #3B5BFF;
     border-color: #93C5FD;
     transform: translateY(-1px);
@@ -1865,7 +1870,7 @@
         <div class="df-name">Md. Mahfujul Karim Sheikh</div>
         <div class="df-role">SWQA Team &bull; Dept. of R&amp;I (Mobile)</div>
       </div>
-      <span class="df-cta">Bio / Connect &nearr;</span>
+      <a class="df-cta" href="https://bio.link/mahfuj735" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Open bio.link/mahfuj735">BioLink &nearr;</a>
     </div>
   </div>
 </aside>
